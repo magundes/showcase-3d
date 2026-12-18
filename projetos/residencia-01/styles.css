@@ -1,0 +1,815 @@
+/* ──────────────────────────────────────────────────────────────
+   Residência — Apresentação 3D cinematográfica
+   Estética: fundo escuro (#0d1117), vidro translúcido, latão suave
+   ────────────────────────────────────────────────────────────── */
+
+:root {
+  --bg: #0d1117;
+  --ink: #f2efe8;
+  --ink-soft: rgba(242, 239, 232, 0.68);
+  --ink-faint: rgba(242, 239, 232, 0.4);
+  --accent: #d8b48a;
+  --accent-bright: #f0d7b4;
+  --accent-ink: #1b140c;
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --shadow: 0 22px 55px rgba(0, 0, 0, 0.48), 0 2px 10px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius: 18px;
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font-family: var(--sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+#scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  outline: none;
+}
+
+/* Vinheta cinematográfica nas bordas — não intercepta cliques */
+.vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 48%, rgba(3, 5, 8, 0.58) 100%),
+    linear-gradient(to bottom, rgba(4, 7, 11, 0.28) 0%, rgba(4, 7, 11, 0) 16%, rgba(4, 7, 11, 0) 84%, rgba(4, 7, 11, 0.42) 100%);
+}
+
+/* Painéis de vidro (glassmorphism) */
+.glass {
+  background: linear-gradient(145deg, rgba(24, 31, 42, 0.6), rgba(10, 14, 20, 0.48));
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow);
+}
+
+/* ─────────── Marca (canto superior esquerdo) ─────────── */
+.brand {
+  position: absolute;
+  z-index: 10;
+  top: max(28px, env(safe-area-inset-top));
+  left: max(28px, env(safe-area-inset-left));
+  padding: 18px 24px 16px;
+  border-radius: var(--radius);
+  max-width: min(370px, calc(100vw - 56px));
+  pointer-events: none;
+  user-select: none;
+}
+
+.brand-kicker {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.brand h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(2rem, 2.7vw, 2.75rem);
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  color: #f8f5ef;
+}
+
+.brand-sub {
+  margin: 9px 0 0;
+  font-size: 0.78rem;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+}
+
+.brand-sub .sep {
+  opacity: 0.45;
+  margin: 0 4px;
+}
+
+/* ─────────── Seletor de horário (canto superior direito) ─────────── */
+.time-selector {
+  position: absolute;
+  z-index: 10;
+  top: max(28px, env(safe-area-inset-top));
+  right: max(28px, env(safe-area-inset-right));
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 999px;
+}
+
+.time-selector button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  padding: 10px 15px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  transition: color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.time-selector button::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.7;
+  flex: none;
+  transition: opacity 0.3s ease, background 0.3s ease;
+}
+
+.time-selector button[data-time="dia"]::before {
+  background: #ffd98a;
+  box-shadow: 0 0 8px rgba(255, 217, 138, 0.55);
+}
+
+.time-selector button[data-time="sunset"]::before {
+  background: #ff9b63;
+  box-shadow: 0 0 8px rgba(255, 155, 99, 0.55);
+}
+
+.time-selector button[data-time="noite"]::before {
+  background: #8db4ff;
+  box-shadow: 0 0 8px rgba(141, 180, 255, 0.55);
+}
+
+.time-selector button:hover {
+  color: var(--ink);
+}
+
+.time-selector button.is-active {
+  color: var(--accent-ink);
+  background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+  box-shadow: 0 6px 18px rgba(216, 180, 138, 0.25);
+}
+
+.time-selector button.is-active::before {
+  background: rgba(27, 20, 12, 0.55);
+  box-shadow: none;
+  opacity: 1;
+}
+
+/* ─────────── Menu de ambientes ─────────── */
+.rooms-panel {
+  position: absolute;
+  z-index: 10;
+  top: 50%;
+  left: max(28px, env(safe-area-inset-left));
+  transform: translateY(-50%);
+  width: 256px;
+  padding: 16px 14px 14px;
+  border-radius: var(--radius);
+}
+
+.panel-label {
+  margin: 0 8px 10px;
+  font-size: 0.6rem;
+  font-weight: 500;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.room-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 48vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.room-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.room-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+}
+
+.room-item {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+.room-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.room-item.is-active {
+  background: linear-gradient(100deg, rgba(216, 180, 138, 0.19), rgba(216, 180, 138, 0.05));
+  border-color: rgba(216, 180, 138, 0.32);
+}
+
+.room-index {
+  flex: none;
+  width: 20px;
+  font-family: var(--serif);
+  font-size: 0.92rem;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.25s ease;
+}
+
+.room-item.is-active .room-index {
+  color: var(--accent);
+}
+
+.room-name {
+  flex: 1;
+  font-size: 0.84rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.room-area {
+  flex: none;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ─────────── Card do ambiente ─────────── */
+.room-card {
+  position: absolute;
+  z-index: 12;
+  top: calc(max(28px, env(safe-area-inset-top)) + 68px);
+  right: max(28px, env(safe-area-inset-right));
+  width: 286px;
+  padding: 20px 22px 18px;
+  border-radius: var(--radius);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(12px) scale(0.985);
+  transition: opacity 0.45s var(--ease-out), transform 0.45s var(--ease-out);
+}
+
+.room-card.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.room-card-kicker {
+  margin-bottom: 4px;
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.room-card-name {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 2rem;
+  line-height: 1.04;
+  color: #f8f5ef;
+}
+
+.room-card-meta {
+  margin-top: 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.room-card-area {
+  font-family: var(--serif);
+  font-size: 2.35rem;
+  line-height: 1;
+  font-weight: 500;
+  color: var(--accent-bright);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.room-card-unit {
+  font-size: 0.82rem;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+}
+
+.room-card-dims {
+  margin-top: 4px;
+  font-size: 0.74rem;
+  letter-spacing: 0.03em;
+  color: var(--ink-soft);
+}
+
+.tour-progress {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tour-progress[hidden] {
+  display: none;
+}
+
+.tour-progress-text {
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.tour-progress-track {
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.tour-progress-fill {
+  height: 100%;
+  width: 20%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-bright));
+  transition: width 0.5s var(--ease-out);
+}
+
+/* ─────────── Barra de controles ─────────── */
+.controls {
+  position: absolute;
+  z-index: 14;
+  left: 50%;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 999px;
+  max-width: calc(100vw - 24px);
+}
+
+.ctrl-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  padding: 11px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+.ctrl-btn:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.ctrl-btn.is-active {
+  background: rgba(216, 180, 138, 0.16);
+  border-color: rgba(216, 180, 138, 0.4);
+  color: var(--accent-bright);
+}
+
+.ctrl-icon {
+  display: inline-block;
+  font-size: 0.68rem;
+  line-height: 1;
+  opacity: 0.9;
+}
+
+/* ─────────── Dica do modo 1ª pessoa ─────────── */
+.fps-hint {
+  position: absolute;
+  z-index: 12;
+  left: 50%;
+  bottom: calc(max(28px, env(safe-area-inset-bottom)) + 68px);
+  transform: translate(-50%, 8px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.fps-hint.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.fps-hint kbd {
+  display: inline-block;
+  margin: 0 1px;
+  padding: 3px 5px;
+  font-family: var(--sans);
+  font-size: 0.62rem;
+  line-height: 1;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 4px;
+}
+
+.hint-sep {
+  margin: 0 4px;
+  opacity: 0.4;
+}
+
+/* ─────────── Toast ─────────── */
+.toast {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  bottom: calc(max(28px, env(safe-area-inset-bottom)) + 78px);
+  transform: translate(-50%, 10px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(216, 180, 138, 0.35);
+  background: rgba(12, 17, 24, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--ink);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ─────────── Loader ─────────── */
+.loader {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, #131c27 0%, #0d1117 68%);
+  transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+
+.loader.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loader-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.loader-kicker {
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.loader-title {
+  font-family: var(--serif);
+  font-size: 3rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.loader-spinner {
+  width: 24px;
+  height: 24px;
+  margin-top: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-top-color: var(--accent);
+  animation: spin 1s linear infinite;
+}
+
+.loader-text {
+  margin-top: 4px;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ─────────── Responsivo: tablet / celular ─────────── */
+@media (max-width: 900px) {
+  .brand {
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    padding: 11px 14px 10px;
+    border-radius: 14px;
+    max-width: calc(100vw - 24px);
+  }
+
+  .brand-kicker {
+    margin-bottom: 3px;
+    font-size: 0.5rem;
+    letter-spacing: 0.2em;
+  }
+
+  .brand h1 {
+    font-size: 1.55rem;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .time-selector {
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    padding: 4px;
+  }
+
+  .time-selector button {
+    padding: 8px 10px;
+    font-size: 0.67rem;
+    gap: 5px;
+  }
+
+  .time-selector button::before {
+    width: 5px;
+    height: 5px;
+  }
+
+  .rooms-panel {
+    top: auto;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 66px);
+    transform: none;
+    width: auto;
+    padding: 9px 9px 8px;
+    border-radius: 16px;
+  }
+
+  .panel-label {
+    display: none;
+  }
+
+  .room-list {
+    flex-direction: row;
+    gap: 6px;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .room-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .room-item {
+    flex: 0 0 auto;
+    width: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    padding: 8px 12px;
+    border-radius: 12px;
+  }
+
+  .room-index {
+    display: none;
+  }
+
+  .room-name {
+    flex: none;
+    font-size: 0.75rem;
+  }
+
+  .room-area {
+    font-size: 0.63rem;
+  }
+
+  .controls {
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    transform: none;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 5px;
+    border-radius: 18px;
+  }
+
+  .ctrl-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 10px 10px;
+    font-size: 0.71rem;
+    gap: 6px;
+  }
+
+  .room-card {
+    top: calc(max(12px, env(safe-area-inset-top)) + 64px);
+    right: max(12px, env(safe-area-inset-right));
+    width: min(226px, 60vw);
+    padding: 13px 16px 12px;
+    border-radius: 15px;
+  }
+
+  .room-card-name {
+    font-size: 1.5rem;
+  }
+
+  .room-card-area {
+    font-size: 1.9rem;
+  }
+
+  .room-card-dims {
+    font-size: 0.67rem;
+  }
+
+  .tour-progress {
+    margin-top: 10px;
+  }
+
+  .fps-hint {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 144px);
+    max-width: calc(100vw - 24px);
+    padding: 8px 12px;
+    font-size: 0.63rem;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .toast {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 144px);
+    max-width: calc(100vw - 24px);
+    font-size: 0.72rem;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .brand {
+    padding: 8px 12px;
+  }
+
+  .brand-kicker {
+    display: none;
+  }
+
+  .brand h1 {
+    font-size: 1.3rem;
+  }
+
+  .time-selector button {
+    padding: 7px 8px;
+    font-size: 0.63rem;
+  }
+
+  .ctrl-btn {
+    padding: 9px 8px;
+    font-size: 0.67rem;
+  }
+}
+
+/* Altura baixa em paisagem (celular deitado) */
+@media (max-height: 520px) and (orientation: landscape) {
+  .rooms-panel {
+    top: 50%;
+    left: max(12px, env(safe-area-inset-left));
+    right: auto;
+    bottom: auto;
+    transform: translateY(-50%);
+    width: 190px;
+    max-height: 70vh;
+  }
+
+  .room-list {
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .room-card {
+    top: auto;
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px);
+    right: max(12px, env(safe-area-inset-right));
+    width: 200px;
+  }
+
+  .controls {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    flex-wrap: nowrap;
+    width: auto;
+  }
+
+  .fps-hint,
+  .toast {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-card,
+  .fps-hint,
+  .toast,
+  .loader,
+  .tour-progress-fill {
+    transition-duration: 0.01ms !important;
+  }
+
+  .loader-spinner {
+    animation-duration: 2s;
+  }
+}

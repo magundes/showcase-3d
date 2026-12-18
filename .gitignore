@@ -1,0 +1,6 @@
+# Logs de compilação ou teste local
+*.log
+.DS_Store
+node_modules/
+dist/
+tmp/

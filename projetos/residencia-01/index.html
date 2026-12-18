@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <title>Residência — Apresentação 3D</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" aria-label="Cena 3D da residência"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="glass brand">
+      <span class="brand-kicker">Apresentação Arquitetônica</span>
+      <h1>Residência</h1>
+      <p class="brand-sub">16 × 14 m <span class="sep">·</span> 5 ambientes <span class="sep">·</span> Planta 3D</p>
+    </header>
+
+    <div class="glass time-selector" id="time-selector" role="group" aria-label="Horário do dia">
+      <button type="button" data-time="dia" class="is-active" aria-pressed="true">Dia</button>
+      <button type="button" data-time="sunset" aria-pressed="false">Pôr do Sol</button>
+      <button type="button" data-time="noite" aria-pressed="false">Noite</button>
+    </div>
+
+    <aside class="glass rooms-panel" aria-label="Ambientes da casa">
+      <div class="panel-label">Ambientes</div>
+      <div class="room-list" id="room-list"></div>
+    </aside>
+
+    <section class="glass room-card" id="room-card" aria-live="polite" aria-hidden="true">
+      <div class="room-card-kicker">Ambiente</div>
+      <h2 class="room-card-name" id="room-card-name">—</h2>
+      <div class="room-card-meta">
+        <span class="room-card-area" id="room-card-area">0</span>
+        <span class="room-card-unit">m²</span>
+      </div>
+      <div class="room-card-dims" id="room-card-dims"></div>
+      <div class="tour-progress" id="tour-progress" hidden>
+        <span class="tour-progress-text" id="tour-progress-text">1 / 5</span>
+        <div class="tour-progress-track">
+          <div class="tour-progress-fill" id="tour-progress-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="glass controls" aria-label="Controles da câmera">
+      <button type="button" id="btn-tour" class="ctrl-btn">
+        <span class="ctrl-icon" id="btn-tour-icon" aria-hidden="true">▶</span><span id="btn-tour-label">Tour Guiado</span>
+      </button>
+      <button type="button" id="btn-fps" class="ctrl-btn">
+        <span>Entrar (1ª Pessoa)</span>
+      </button>
+      <button type="button" id="btn-overview" class="ctrl-btn">
+        <span>Visão Geral</span>
+      </button>
+    </nav>
+
+    <div class="glass fps-hint" id="fps-hint" aria-hidden="true">
+      Arraste para olhar <span class="hint-sep">·</span>
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> para andar <span class="hint-sep">·</span>
+      <kbd>Esc</kbd> para sair
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="loader" id="loader">
+      <div class="loader-inner">
+        <span class="loader-kicker">Apresentação Arquitetônica</span>
+        <span class="loader-title">Residência</span>
+        <span class="loader-spinner" aria-hidden="true"></span>
+        <span class="loader-text">Preparando a cena…</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
