@@ -1,0 +1,143 @@
+/* shared/hud.css - Estilização base para HUDs do showcase 3D */
+:root {
+    --hud-bg: rgba(18, 20, 24, 0.75);
+    --hud-border: rgba(255, 255, 255, 0.15);
+    --hud-text: #f0f2f5;
+    --hud-accent: #3fb950;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    background-color: #0f1115;
+    color: var(--hud-text);
+}
+
+#canvas-container {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+}
+
+.hud {
+    position: fixed;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    pointer-events: none;
+}
+
+.hud * { pointer-events: auto; }
+
+.hud-top {
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    background: var(--hud-bg);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--hud-border);
+    border-radius: 12px;
+    padding: 16px 32px;
+}
+
+.hud-top h1 {
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+}
+
+.hud-bottom {
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(90vw, 800px);
+    background: var(--hud-bg);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--hud-border);
+    border-radius: 16px;
+    padding: 20px 24px;
+}
+
+.hud-btn {
+    background: var(--hud-accent);
+    color: #0d1117;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+.hud-btn:hover { opacity: 0.85; }
+.hud-btn.secondary {
+    background: rgba(255,255,255,0.12);
+    color: var(--hud-text);
+    border: 1px solid var(--hud-border);
+}
+
+.timeline-contrls {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.phase-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.phase-tab {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--hud-border);
+    color: var(--hud-text);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+.phase-tab.active {
+    background: var(--hud-accent);
+    color: #0d1117;
+    border-color: var(--hud-accent);
+    font-weight: 600;
+}
+
+.scrubber-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.scrubber {
+    flex: 1;
+    height: 6px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: rgba(255,255,255,0.2);
+    border-radius: 3px;
+    outline: none;
+}
+.scrubber::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    background: var(--hud-accent);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+    color: #8b949e;
+}

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timelapse de Construção — Residência 01 | Showcase 3D</title>
+    <link rel="stylesheet" href="../../shared/hud.css">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+    <div id="canvas-container"></div>
+
+    <div class="hud hud-top" id="hud-top" style="display:none;">
+        <h1>Timelapse de Construção</h1>
+        <p>Residência 01 — Do papel à obra</p>
+    </div>
+
+    <div class="hud hud-bottom" id="hud-bottom" style="display:none;">
+        <div class="timeline-contrls">
+            <div class="phase-tabs" id="phase-tabs">
+                <button class="phase-tab" data-phase="0">1. Terraplanagem</button>
+                <button class="phase-tab" data-phase="1">2. Alvenaria</button>
+                <button class="phase-tab" data-phase="2">3. Cobertura</button>
+                <button class="phase-tab" data-phase="3">4. Acabamento</button>
+            </div>
+            <div class="scrubber-row">
+                <button class="hud-btn secondary" id="btn-play-pause" style="padding: 8px 12px;">▶</button>
+                <input type="range" class="scrubber" id="timeline-slider" min="0" max="100" value="0">
+                <select id="speed-select" class="hud-btn secondary" style="padding: 6px 12px;">
+                    <option value="1">1x</option>
+                    <option value="2">2x</option>
+                    <option value="5">5x</option>
+                    <option value="10">10x</option>
+                </select>
+            </div>
+            <div class="meta-row">
+                <span id="brick-counter">Tijolos: 0</span>
+                <span id="phase-label">Aguardando inicio...</span>
+                <button class="hud-btn secondary" id="btn-back-to-desk" style="padding: 6px 12px; font-size:0.85rem;">Voltar à Mesa</button>
+            </div>
+        </div>
+    </div>
+
+    <button class="hud-btn" id="btn-start-intro" style="position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:20; padding: 16px 32px; font-size: 1.15rem;">
+        ▶ Iniciar Reprodução
+    </button>
+
+    <script type="module" src="./app.js"></script>
+</body>
+</html>
