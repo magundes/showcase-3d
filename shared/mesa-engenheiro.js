@@ -256,8 +256,8 @@ function desenharPlanta(canvas, S) {
         ctx.textAlign = 'left';
         yy += 18;
     });
-    ctx.fillStyle = '#1f2a33'; ctx.font = 'bold 13px Inter, sans-serif';
-    ctx.fillText('Área construída: 140,0 m²', ax0 + 12, ay0 + 138);
+    ctx.fillStyle = '#111a22'; ctx.font = 'bold 13px Inter, sans-serif';
+    ctx.fillText('Área construída: 155,0 m²', ax0 + 12, ay0 + 138);
 
     //──────── legenda ────────
     const LW = 300, LH = 112;
