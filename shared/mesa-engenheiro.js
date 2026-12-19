@@ -169,7 +169,97 @@ function desenharPlanta(canvas, S) {
         ctx.fillText(c.nome.toUpperCase(), px(c.centro[0]), py(c.centro[1]) + 6);
     });
 
-    // legenda
+    //──────── cotas gerais nas margens ────────
+    ctx.fillStyle = '#33414d';
+    ctx.strokeStyle = '#33414d';
+    ctx.lineWidth = 1.5;
+    ctx.font = 'bold 15px Inter, system-ui, sans-serif';
+
+    // cota horizontal (topo) — 16,0 m
+    const ycota = MY - 26;
+    ctx.beginPath(); ctx.moveTo(px(0), ycota); ctx.lineTo(px(16), ycota); ctx.stroke();
+    [0, 4, 8, 12, 16].forEach(v => {
+        ctx.beginPath(); ctx.moveTo(px(v), ycota - 7); ctx.lineTo(px(v), ycota + 7); ctx.stroke();
+    });
+    ctx.textAlign = 'center';
+    ctx.fillText('16,00 m', (px(0) + px(16)) / 2, ycota - 12);
+
+    // cota vertical (esquerda) — 14,0 m
+    const xcota = MX - 26;
+    ctx.beginPath(); ctx.moveTo(xcota, py(0)); ctx.lineTo(xcota, py(14)); ctx.stroke();
+    [0, 3.5, 7, 10.5, 14].forEach(v => {
+        ctx.beginPath(); ctx.moveTo(xcota - 7, py(v)); ctx.lineTo(xcota + 7, py(v)); ctx.stroke();
+    });
+    // texto da cota fora da linha (rotacionado, deslocado para a esquerda)
+    ctx.save();
+    ctx.translate(xcota - 22, (py(0) + py(14)) / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.fillText('14,00 m', 0, 0);
+    ctx.restore();
+
+    // cota direita — 14,00 m
+    const xcotaR = MX + DRAW + 26;
+    ctx.beginPath(); ctx.moveTo(xcotaR, py(0)); ctx.lineTo(xcotaR, py(14)); ctx.stroke();
+    [0, 5, 9, 14].forEach(v => {
+        ctx.beginPath(); ctx.moveTo(xcotaR - 7, py(v)); ctx.lineTo(xcotaR + 7, py(v)); ctx.stroke();
+    });
+    ctx.save();
+    ctx.translate(xcotaR + 22, (py(0) + py(14)) / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.fillText('14,00 m', 0, 0);
+    ctx.restore();
+
+    // linha de corte A-A (eixo transversal, fora dos rótulos: entre z=5 e z=9)
+    ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 1.5; ctx.setLineDash([12, 6]);
+    const zcorte = 12.2; // faixa livre (acima da área gourmet/suíte, abaixo da parede z=9)
+    ctx.beginPath(); ctx.moveTo(px(0) - 40, py(zcorte)); ctx.lineTo(px(16) + 40, py(zcorte)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#c0392b';
+    ctx.font = 'bold 16px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('A', px(0) - 48, py(zcorte) + 6);
+    ctx.fillText('A', px(16) + 48, py(zcorte) + 6);
+
+    // título no topo da folha (fora da área do desenho)
+    ctx.fillStyle = '#111a22';
+    ctx.font = 'bold 22px Inter, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('RESIDÊNCIA 01', 56, 78);
+    ctx.font = '13px Inter, sans-serif';
+    ctx.fillStyle = '#556677';
+    ctx.fillText('PLANTA BAIXA  —  TÉRREO', 56, 100);
+
+    // norte (canto superior direito)
+    const nx = W - 90, ny = 92;
+    ctx.strokeStyle = '#1f2a33'; ctx.fillStyle = '#1f2a33'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(nx, ny - 26); ctx.lineTo(nx, ny + 22); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(nx, ny - 26); ctx.lineTo(nx - 8, ny - 8); ctx.lineTo(nx + 8, ny - 8); ctx.closePath(); ctx.fill();
+    ctx.font = 'bold 15px Inter, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('N', nx, ny + 40);
+
+    // quadro de áreas (canto inferior esquerdo)
+    const ax0 = 56, ay0 = 806;
+    ctx.fillStyle = '#fff'; ctx.fillRect(ax0, ay0, 300, 150);
+    ctx.strokeStyle = '#1f2a33'; ctx.lineWidth = 2; ctx.strokeRect(ax0, ay0, 300, 150);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#111a22'; ctx.font = 'bold 14px Inter, sans-serif';
+    ctx.fillText('QUADRO DE ÁREAS', ax0 + 12, ay0 + 22);
+    ctx.font = '12px Inter, sans-serif'; ctx.fillStyle = '#445566';
+    let yy = ay0 + 44;
+    S.comodos.forEach(c => {
+        const area = (c.largura * c.profundidade).toFixed(1).replace('.', ',');
+        ctx.fillText(`${c.nome}`, ax0 + 12, yy);
+        ctx.textAlign = 'right';
+        ctx.fillText(`${area} m²`, ax0 + 288, yy);
+        ctx.textAlign = 'left';
+        yy += 18;
+    });
+    ctx.fillStyle = '#1f2a33'; ctx.font = 'bold 13px Inter, sans-serif';
+    ctx.fillText('Área construída: 140,0 m²', ax0 + 12, ay0 + 138);
+
+    //──────── legenda ────────
     const LW = 300, LH = 112;
     const lx = W - 60 - LW, ly = H - 60 - LH;
     ctx.fillStyle = '#fff'; ctx.fillRect(lx, ly, LW, LH);
