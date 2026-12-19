@@ -5,7 +5,7 @@ import { criarMesaEngenheiro } from '../../shared/mesa-engenheiro.js';
 // 1. Configuração de cena, câmera e renderizador
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0a0c10);
+scene.background = new THREE.Color(0x0c0f14);
 
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 2000);
 camera.position.set(0, 18, 22);
@@ -17,11 +17,12 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 container.appendChild(renderer.domElement);
 
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
-scene.add(ambientLight);
+// Iluminação natural e suave (Hemisphere + Directional + Spot da mesa)
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334455, 0.6);
+scene.add(hemiLight);
 
-const dirLight = new THREE.DirectionalLight(0xfff5e6, 1.5);
-dirLight.position.set(10, 30, 15);
+const dirLight = new THREE.DirectionalLight(0xfff8ee, 1.2);
+dirLight.position.set(15, 35, 20);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.width = 2048;
 dirLight.shadow.mapSize.height = 2048;
@@ -60,15 +61,16 @@ const centroZ = 7.0;
 function toX(x) { return (x - centroX) * ESCALA; }
 function toZ(z) { return (z - centroZ) * ESCALA; }
 
+// Textura procedural de tijolo (terracota natural, clara e realista com rejunte)
 function criarTexturaTijolo() {
     const canvas = document.createElement('canvas');
     canvas.width = 128;
     canvas.height = 128;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#b86540';
+    ctx.fillStyle = '#c86d4b'; // Terracota natural
     ctx.fillRect(0, 0, 128, 128);
-    ctx.strokeStyle = '#d4c9b8';
-    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#dfd6c8'; // Argamassa clara
+    ctx.lineWidth = 8;
     for (let y = 0; y <= 128; y += 32) {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke();
         for (let x = ((y / 32) % 2) * 32; x <= 128; x += 64) {
@@ -84,13 +86,20 @@ function criarTexturaTijolo() {
 
 const texturaTijolo = criarTexturaTijolo();
 const materialTijolo = new THREE.MeshStandardMaterial({
-    color: 0xaa5533, map: texturaTijolo, roughness: 0.8
+    color: 0xdd7755, map: texturaTijolo, roughness: 0.75
 });
 
-const materialConcreto = new THREE.MeshStandardMaterial({ color: 0x9a9a98, roughness: 0.9 });
+// Material de Reboco / Acabamento (Fase 4 - Areia / Off-white sutil)
+const materialReboco = new THREE.MeshStandardMaterial({
+    color: 0xeae5d9,
+    roughness: 0.85
+});
+
+const materialConcreto = new THREE.MeshStandardMaterial({ color: 0x8a8a88, roughness: 0.9 });
 const materialMadeiraDeck = new THREE.MeshStandardMaterial({ color: 0x9c6f44, roughness: 0.7 });
-const materialAguaPiscina = new THREE.MeshStandardMaterial({ color: 0x33bbff, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.85 });
-const materialBordaPiscina = new THREE.MeshStandardMaterial({ color: 0xdddddd, roughness: 0.6 });
+const materialAguaPiscina = new THREE.MeshStandardMaterial({ color: 0x22aaff, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.85 });
+const materialBordaPiscina = new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.5 });
+const materialEstrutura = new THREE.MeshStandardMaterial({ color: 0x5a5a58, roughness: 0.6 }); // Pilares e vigas
 
 const PAREDES_JSON = [
     [0, 0, 16, 0], [16, 0, 16, 14], [16, 14, 0, 14], [0, 14, 0, 0],
@@ -98,7 +107,7 @@ const PAREDES_JSON = [
     [10, 0, 10, 5], [6, 5, 11, 5], [11, 5, 11, 9]
 ];
 const ABERTURAS_JSON = [
-    { tipo: 'porta', posicao: [3.0, 0.0], largura: 3.0, altura: 2.3 }, // Portão de garagem alargado para 3m
+    { tipo: 'porta', posicao: [3.0, 0.0], largura: 3.2, altura: 2.2 }, // Vão da Garagem aberto de verdade
     { tipo: 'porta', posicao: [6.0, 2.5], largura: 0.8, altura: 2.1 },
     { tipo: 'porta', posicao: [8.0, 5.0], largura: 0.8, altura: 2.1 },
     { tipo: 'porta', posicao: [11.0, 7.0], largura: 0.8, altura: 2.1 },
@@ -110,7 +119,7 @@ const ABERTURAS_JSON = [
 const PISCINA = { x: 13.0, z: 11.5, w: 3.5, d: 2.2 };
 const DECK = { x: 13.0, z: 12.8, w: 4.5, d: 1.2 };
 
-// InstancedMesh de Tijolos
+// 1. InstancedMesh para Tijolos (Fases 2 e 3)
 const brickGeo = new THREE.BoxGeometry(0.4, 0.17, 0.2);
 const brickCountMax = 15000;
 const instancedBricks = new THREE.InstancedMesh(brickGeo, materialTijolo, brickCountMax);
@@ -119,6 +128,12 @@ instancedBricks.receiveShadow = true;
 instancedBricks.count = 0;
 plantaGroup.add(instancedBricks);
 
+// 2. Mesh de Reboco / Acabamento (Fase 4 cobrindo os tijolos)
+const rebocoGroup = new THREE.Group();
+plantaGroup.add(rebocoGroup);
+rebocoGroup.visible = false;
+
+// 3. Fundação e Piso
 const fundacaoGroup = new THREE.Group();
 const baseGeo = new THREE.BoxGeometry(16 * ESCALA, 0.15, 14 * ESCALA);
 const baseMesh = new THREE.Mesh(baseGeo, materialConcreto);
@@ -127,16 +142,33 @@ baseMesh.receiveShadow = true;
 fundacaoGroup.add(baseMesh);
 plantaGroup.add(fundacaoGroup);
 
+// 4. Pilares e Vigas estruturais (Sustentação da laje)
+const estruturaGroup = new THREE.Group();
+const pilarGeo = new THREE.BoxGeometry(0.25 * ESCALA, ALTURA_PAREDE * ESCALA, 0.25 * ESCALA);
+const cantosEstrutura = [
+    [0, 0], [16, 0], [16, 14], [0, 14], [6, 0], [10, 0], [6, 9], [16, 9]
+];
+cantosEstrutura.forEach(c => {
+    const pilar = new THREE.Mesh(pilarGeo, materialEstrutura);
+    pilar.position.set(toX(c[0]), (ALTURA_PAREDE * ESCALA) / 2, toZ(c[1]));
+    pilar.castShadow = true;
+    estruturaGroup.add(pilar);
+});
+plantaGroup.add(estruturaGroup);
+
+// 5. Cobertura / Laje + Cinta de amarração
 const telhadoGroup = new THREE.Group();
-const lajeGeo = new THREE.BoxGeometry(16 * ESCALA, 0.2, 14 * ESCALA);
+const lajeGeo = new THREE.BoxGeometry(16.2 * ESCALA, 0.25, 14.2 * ESCALA);
 const lajeMesh = new THREE.Mesh(lajeGeo, materialConcreto);
-lajeMesh.position.set(0, ALTURA_PAREDE + 0.1, 0);
+lajeMesh.position.set(0, ALTURA_PAREDE * ESCALA + 0.125, 0);
+lajeMesh.castShadow = true;
+lajeMesh.receiveShadow = true;
 telhadoGroup.add(lajeMesh);
 plantaGroup.add(telhadoGroup);
 telhadoGroup.visible = false;
 
+// 6. Fase 4: Acabamento, piscina, deck e área externa
 const acabamentoGroup = new THREE.Group();
-// Piscina (Proposta Estética)
 const piscinaAguaGeo = new THREE.BoxGeometry(PISCINA.w * ESCALA, 0.08, PISCINA.d * ESCALA);
 const piscinaAguaMesh = new THREE.Mesh(piscinaAguaGeo, materialAguaPiscina);
 piscinaAguaMesh.position.set(toX(PISCINA.x), 0.08, toZ(PISCINA.z));
@@ -160,7 +192,7 @@ acabamentoGroup.add(pisoExternoMesh);
 plantaGroup.add(acabamentoGroup);
 acabamentoGroup.visible = false;
 
-// Cálculo dos tijolos
+// Cálculo dos tijolos e geometria de reboco
 let bricksData = [];
 
 function addWallBricks(x1, z1, x2, z2) {
@@ -217,11 +249,27 @@ bricksDataOrdenado.forEach((b, idx) => {
     dummy.scale.set(ESCALA, ESCALA, ESCALA);
     dummy.updateMatrix();
     instancedBricks.setMatrixAt(idx, dummy.matrix);
-    const corVar = 0.9 + Math.random() * 0.15;
-    instancedBricks.setColorAt(idx, new THREE.Color(0xaa5533).multiplyScalar(corVar));
+    const corVar = 0.95 + Math.random() * 0.1;
+    instancedBricks.setColorAt(idx, new THREE.Color(0xdd7755).multiplyScalar(corVar));
 });
 instancedBricks.instanceMatrix.needsUpdate = true;
 if (instancedBricks.instanceColor) instancedBricks.instanceColor.needsUpdate = true;
+
+// Criar painéis de reboco para a Fase 4 (cobrir os blocos de alvenaria com parede rebocada lisa)
+PAREDES_JSON.forEach(p => {
+    const x1 = p[0], z1 = p[1], x2 = p[2], z2 = p[3];
+    const len = Math.sqrt((x2 - x1) ** 2 + (z2 - z1) ** 2);
+    const wallGeo = new THREE.BoxGeometry(len * ESCALA, ALTURA_PAREDE * ESCALA, 0.2 * ESCALA);
+    const wallMesh = new THREE.Mesh(wallGeo, materialReboco);
+    const mx = (x1 + x2) / 2;
+    const mz = (z1 + z2) / 2;
+    const angle = Math.atan2(-(z2 - z1), (x2 - x1));
+    wallMesh.position.set(toX(mx), (ALTURA_PAREDE * ESCALA) / 2 + 0.15, toZ(mz));
+    wallMesh.rotation.y = angle;
+    wallMesh.castShadow = true;
+    wallMesh.receiveShadow = true;
+    rebocoGroup.add(wallMesh);
+});
 
 // Estado e Timeline
 let estado = {
@@ -240,32 +288,38 @@ function atualizarCena() {
         child.position.y = (child.geometry.parameters.height / 2) * Math.min(1, t / 0.15);
     });
 
-    const progressoTijolo = Math.max(0, Math.min(1, (t - 0.2) / (0.7 - 0.2)));
+    // Alvenaria (tijolos) visível entre 0.2 e 0.85
+    const progressoTijolo = Math.max(0, Math.min(1, (t - 0.2) / (0.65 - 0.2)));
     const countVisivel = Math.floor(progressoTijolo * TOTAL_TIJOLOS);
     instancedBricks.count = countVisivel;
 
-    telhadoGroup.visible = t >= 0.72;
+    // Laje e Cobertura a partir de 0.70
+    telhadoGroup.visible = t >= 0.70;
     if (telhadoGroup.visible) {
-        const p = Math.min(1, (t - 0.72) / 0.13);
+        const p = Math.min(1, (t - 0.70) / 0.12);
         telhadoGroup.position.y = -3 * (1 - p);
     }
 
-    acabamentoGroup.visible = t >= 0.85;
-    if (acabamentoGroup.visible) {
-        const p = Math.min(1, (t - 0.85) / 0.15);
+    // Fase 4: Reboco cobrindo os tijolos + Acabamentos/Piscina a partir de 0.82
+    const faseAcabamento = t >= 0.82;
+    instancedBricks.visible = !faseAcabamento; // Tijolos somem e o reboco assume
+    rebocoGroup.visible = faseAcabamento;
+    acabamentoGroup.visible = faseAcabamento;
+
+    if (faseAcabamento) {
+        const p = Math.min(1, (t - 0.82) / 0.18);
         acabamentoGroup.children.forEach(child => {
             child.scale.set(1, 1, 1);
-            child.position.y = (child.position.y || 0) * p;
         });
     }
 
-    document.getElementById('brick-counter').innerText = `Tijolos: ${countVisivel}`;
+    document.getElementById('brick-counter').innerText = `Tijolos: ${instancedBricks.visible ? countVisivel : 'Concluído (Reboco)'}`;
 
     let faseLabel = "Aguardando início";
-    if (t >= 0.0 && t < 0.22) faseLabel = "1. Terraplanagem / Fundação";
-    else if (t >= 0.22 && t < 0.72) faseLabel = "2. Alvenaria (Garagem com Portão 3m)";
-    else if (t >= 0.72 && t < 0.86) faseLabel = "3. Laje / Cobertura";
-    else if (t >= 0.86) faseLabel = "4. Acabamento & Prop. Estética (Piscina/Deck)";
+    if (t >= 0.0 && t < 0.20) faseLabel = "1. Terraplanagem / Fundação";
+    else if (t >= 0.20 && t < 0.70) faseLabel = "2. Alvenaria (Tijolo por Tijolo c/ Vão de Garagem)";
+    else if (t >= 0.70 && t < 0.82) faseLabel = "3. Pilares, Vigas e Laje";
+    else if (t >= 0.82) faseLabel = "4. Reboco, Pintura, Piscina e Deck";
     document.getElementById('phase-label').innerText = faseLabel;
 }
 

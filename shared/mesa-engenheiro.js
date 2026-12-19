@@ -1,35 +1,50 @@
 /**
  * shared/mesa-engenheiro.js
- * Cria a cena de abertura: Mesa de Engenheiro realista em Three.js com luminária,
- * folha de planta técnica texturizada e câmera cinematográfica com zoom suave na planta.
+ * Mesa de engenheiro realista em Three.js com luminária, folha de planta, caneca com alça/café.
  */
-export function criarMesaEngenheiro(THREE, onZoomComplete) {
+export function criarMesaEngenheiro(THREE) {
     const grupoMesa = new THREE.Group();
     grupoMesa.name = "MesaEngenheiro";
 
-    // 1. Materiais PBR procedurais para a mesa
+    // Textura de madeira procedural para o tampo da mesa
+    const canvasMadeira = document.createElement('canvas');
+    canvasMadeira.width = 512;
+    canvasMadeira.height = 512;
+    const ctxM = canvasMadeira.getContext('2d');
+    ctxM.fillStyle = '#6b4423';
+    ctxM.fillRect(0, 0, 512, 512);
+    ctxM.fillStyle = 'rgba(40, 20, 10, 0.25)';
+    for (let i = 0; i < 40; i++) {
+        ctxM.fillRect(0, Math.random()*512, 512, Math.random()*8 + 2);
+    }
+    const texMadeira = new THREE.CanvasTexture(canvasMadeira);
+
     const materialMadeiraMesa = new THREE.MeshStandardMaterial({
-        color: 0x5c3a21,
-        roughness: 0.4,
-        metalness: 0.1
+        color: 0x7c4f28,
+        map: texMadeira,
+        roughness: 0.35,
+        metalness: 0.05
     });
+
     const materialMetalPreto = new THREE.MeshStandardMaterial({
-        color: 0x1a1a1a,
-        roughness: 0.3,
-        metalness: 0.8
+        color: 0x1f242c,
+        roughness: 0.25,
+        metalness: 0.85
     });
+
     const materialLampadaLuz = new THREE.MeshStandardMaterial({
         color: 0xffeedd,
         emissive: 0xffaa44,
-        emissiveIntensity: 2.0
+        emissiveIntensity: 2.5
     });
+
     const materialAcessorios = new THREE.MeshStandardMaterial({
         color: 0x334455,
         roughness: 0.5,
         metalness: 0.3
     });
 
-    // Tampo da mesa (22 x 16 unidades, espessura 0.8)
+    // Tampo da mesa (22 x 16, espessura 0.8)
     const tampoGeo = new THREE.BoxGeometry(22, 0.8, 16);
     const tampo = new THREE.Mesh(tampoGeo, materialMadeiraMesa);
     tampo.position.y = -0.4;
@@ -52,7 +67,7 @@ export function criarMesaEngenheiro(THREE, onZoomComplete) {
         grupoMesa.add(pe);
     });
 
-    // 2. Luminária de mesa
+    // Luminária de mesa articulada
     const baseLampada = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.3, 32), materialMetalPreto);
     baseLampada.position.set(-7, 0.3, -4);
     grupoMesa.add(baseLampada);
@@ -71,13 +86,13 @@ export function criarMesaEngenheiro(THREE, onZoomComplete) {
     lampBulb.position.set(-5.3, 3.9, -4);
     grupoMesa.add(lampBulb);
 
-    const spotLight = new THREE.PointLight(0xffaa44, 3.5, 25);
+    const spotLight = new THREE.PointLight(0xffaa44, 4.0, 30);
     spotLight.position.set(-5.3, 3.5, -4);
     spotLight.castShadow = true;
     spotLight.shadow.bias = -0.001;
     grupoMesa.add(spotLight);
 
-    // 3. Folha de Planta Técnica com legenda explícita ("Proposta Estética: Piscina e Área Externa")
+    // Folha de Planta Técnica
     const canvasPlanta = document.createElement('canvas');
     canvasPlanta.width = 1024;
     canvasPlanta.height = 1024;
@@ -116,21 +131,19 @@ export function criarMesaEngenheiro(THREE, onZoomComplete) {
         ctx.stroke();
     });
 
-    // Indicação visual no papel da piscina (proposta estética)
+    // Indicação da piscina na planta
     ctx.strokeStyle = '#0088cc';
     ctx.lineWidth = 3;
     ctx.setLineDash([6, 6]);
     ctx.strokeRect(toCanvasX(11.25), toCanvasY(12.6), 3.5 * 49, 2.2 * 49);
     ctx.setLineDash([]);
-    ctx.font = 'bold 16px Inter, sans-serif';
+    ctx.font = 'bold 15px Inter, sans-serif';
     ctx.fillStyle = '#0088cc';
     ctx.textAlign = 'center';
     ctx.fillText('PISCINA (PROPOSTA ESTÉTICA)', toCanvasX(13.0), toCanvasY(11.5));
 
-    // Rótulos dos cômodos
-    ctx.font = 'bold 26px Inter, sans-serif';
+    ctx.font = 'bold 24px Inter, sans-serif';
     ctx.fillStyle = '#445566';
-    ctx.textAlign = 'center';
     ctx.fillText('GARAGEM (PORTÃO 3m)', toCanvasX(3.0), toCanvasY(2.5));
     ctx.fillText('COZINHA', toCanvasX(8.0), toCanvasY(2.5));
     ctx.fillText('SALA DE ESTAR', toCanvasX(8.0), toCanvasY(7.0));
@@ -139,20 +152,20 @@ export function criarMesaEngenheiro(THREE, onZoomComplete) {
 
     // Bloco de legenda
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(620, 820, 344, 120);
+    ctx.fillRect(600, 810, 364, 130);
     ctx.strokeStyle = '#223344';
     ctx.lineWidth = 3;
-    ctx.strokeRect(620, 820, 344, 120);
+    ctx.strokeRect(600, 810, 364, 130);
     ctx.font = 'bold 15px Inter, sans-serif';
     ctx.fillStyle = '#111a22';
     ctx.textAlign = 'left';
-    ctx.fillText('PROJETO: RESIDÊNCIA 01', 640, 850);
+    ctx.fillText('PROJETO: RESIDÊNCIA 01', 620, 840);
     ctx.font = '13px Inter, sans-serif';
     ctx.fillStyle = '#556677';
-    ctx.fillText('ESCALA: 1:100 | 16x14m', 640, 875);
+    ctx.fillText('ESCALA: 1:100 | 16x14m', 620, 865);
     ctx.fillStyle = '#0077aa';
-    ctx.fillText('* Piscina e deck: Proposta Estética', 640, 905);
-    ctx.fillText('* Garagem: Portão Alargado 3.0m', 640, 925);
+    ctx.fillText('* Piscina e deck: Proposta Estética', 620, 895);
+    ctx.fillText('* Garagem com vão aberto de 3m', 620, 915);
 
     const texturaPlantaCanvas = new THREE.CanvasTexture(canvasPlanta);
     texturaPlantaCanvas.generateMipmaps = true;
@@ -169,7 +182,7 @@ export function criarMesaEngenheiro(THREE, onZoomComplete) {
     folhaMesh.receiveShadow = true;
     grupoMesa.add(folhaMesh);
 
-    // Acessórios
+    // Esquadro
     const esquadroGeo = new THREE.BufferGeometry();
     const verticesEsquadro = new Float32Array([0, 0.05, 0, 3, 0.05, 0, 0, 0.05, 2]);
     esquadroGeo.setAttribute('position', new THREE.BufferAttribute(verticesEsquadro, 3));
@@ -180,17 +193,34 @@ export function criarMesaEngenheiro(THREE, onZoomComplete) {
     esquadro.position.set(5, 0.03, 3);
     grupoMesa.add(esquadro);
 
+    // Escalímetro
     const reguaGeo = new THREE.BoxGeometry(4, 0.2, 0.4);
     const regua = new THREE.Mesh(reguaGeo, materialAcessorios);
     regua.position.set(-4, 0.05, 5);
     regua.rotation.y = 0.2;
     grupoMesa.add(regua);
 
+    // Caneca de café realista (corpo + alça + líquido café dentro)
+    const canecaGroup = new THREE.Group();
     const canecaGeo = new THREE.CylinderGeometry(0.5, 0.4, 1.2, 32);
-    const canecaMat = new THREE.MeshStandardMaterial({ color: 0xdddddd, roughness: 0.3 });
-    const caneca = new THREE.Mesh(canecaGeo, canecaMat);
-    caneca.position.set(7, 0.6, -3);
-    grupoMesa.add(caneca);
+    const canecaMat = new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.3 });
+    const canecaCorpo = new THREE.Mesh(canecaGeo, canecaMat);
+    canecaGroup.add(canecaCorpo);
+
+    const cafeGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.1, 32);
+    const cafeMat = new THREE.MeshStandardMaterial({ color: 0x3d2314, roughness: 0.2 });
+    const cafeLiq = new THREE.Mesh(cafeGeo, cafeMat);
+    cafeLiq.position.y = 0.5;
+    canecaGroup.add(cafeLiq);
+
+    const alcaGeo = new THREE.TorusGeometry(0.3, 0.07, 16, 32, Math.PI);
+    const alca = new THREE.Mesh(alcaGeo, canecaMat);
+    alca.rotation.y = Math.PI / 2;
+    alca.position.set(0.5, 0, 0);
+    canecaGroup.add(alca);
+
+    canecaGroup.position.set(7, 0.6, -3);
+    grupoMesa.add(canecaGroup);
 
     return grupoMesa;
 }
