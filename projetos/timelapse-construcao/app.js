@@ -180,13 +180,20 @@ fundacaoGroup.add(baseMesh);
 
 const pisosGroup = new THREE.Group();
 PLANTA.comodos.forEach(c => {
-    const m = new THREE.Mesh(
-        new THREE.BoxGeometry(c.largura * ESCALA - 0.02, 0.03, c.profundidade * ESCALA - 0.02),
-        new THREE.MeshStandardMaterial({ color: new THREE.Color(c.cor), roughness: 0.85 })
-    );
-    m.position.set(toX(c.centro[0]), 0.17, toZ(c.centro[1]));
-    m.receiveShadow = true;
-    pisosGroup.add(m);
+    c.rects.forEach(([x1, z1, x2, z2]) => {
+        // satura um pouco a cor do piso no 3D (a luz de estúdio clareia demais)
+        const col = new THREE.Color(c.cor);
+        const hsl = {};
+        col.getHSL(hsl);
+        col.setHSL(hsl.h, Math.min(1, hsl.s * 1.8), Math.max(0.05, hsl.l * 0.84));
+        const m = new THREE.Mesh(
+            new THREE.BoxGeometry((x2 - x1) * ESCALA - 0.02, 0.03, (z2 - z1) * ESCALA - 0.02),
+            new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 })
+        );
+        m.position.set(toX((x1 + x2) / 2), 0.17, toZ((z1 + z2) / 2));
+        m.receiveShadow = true;
+        pisosGroup.add(m);
+    });
 });
 fundacaoGroup.add(pisosGroup);
 obra.add(fundacaoGroup);

@@ -32,13 +32,16 @@ export const PLANTA = {
         { tipo: 'janela', posicao: [16.0, 4.0], largura: 2.0, altura: 1.1 },
         { tipo: 'janela', posicao: [8.0, 14.0], largura: 2.0, altura: 1.1 }
     ],
-    // centro em metros de planta, largura x profundidade em metros
+    // Ambientes: [x1,z1,x2,z2] em metros de planta, SEM sobreposição (derivados das
+    // paredes reais). `rects` permite L (Sala de Estar). `centro` = posição do rótulo.
     comodos: [
-        { nome: 'Garagem', centro: [3.0, 2.5], largura: 6.0, profundidade: 5.0, cor: '#d8b98a' },
-        { nome: 'Cozinha', centro: [8.0, 2.5], largura: 4.0, profundidade: 5.0, cor: '#9fc4b0' },
-        { nome: 'Sala de Estar', centro: [8.0, 7.0], largura: 10.0, profundidade: 5.0, cor: '#e0b98a' },
-        { nome: 'Área Gourmet', centro: [3.0, 11.5], largura: 6.0, profundidade: 5.0, cor: '#cfc3a8' },
-        { nome: 'Suíte Master', centro: [13.5, 11.5], largura: 5.0, profundidade: 5.0, cor: '#a9b6d6' }
+        { nome: 'Garagem', centro: [3.0, 2.5], rects: [[0, 0, 6, 5]], cor: '#d8b98a' },
+        { nome: 'Cozinha', centro: [8.0, 2.5], rects: [[6, 0, 10, 5]], cor: '#9fc4b0' },
+        { nome: 'Circulação', centro: [8.5, 7.0], rects: [[6, 5, 11, 9]], cor: '#d9d4c7' },
+        { nome: 'Sala de Estar', centro: [13.1, 3.2], rects: [[10, 0, 16, 5], [11, 5, 16, 9]], cor: '#e0b98a' },
+        { nome: 'Área Gourmet', centro: [3.0, 9.5], rects: [[0, 5, 6, 14]], cor: '#cfc3a8' },
+        { nome: 'Suíte Master', centro: [13.5, 11.5], rects: [[11, 9, 16, 14]], cor: '#a9b6d6' },
+        { nome: 'Circulação', centro: [8.5, 11.5], rects: [[6, 9, 11, 14]], cor: '#d9d4c7' }
     ],
     // proposta estética (não existe no JSON da planta)
     piscina: { x: 19.0, z: 11.5, w: 3.5, d: 2.2 },
@@ -116,12 +119,12 @@ function desenharPlanta(canvas, S) {
     for (let x = MX; x <= MX + DRAW; x += 32) { ctx.beginPath(); ctx.moveTo(x, MY); ctx.lineTo(x, MY + DRAW_Y); ctx.stroke(); }
     for (let y = MY; y <= MY + DRAW_Y; y += 32) { ctx.beginPath(); ctx.moveTo(MX, y); ctx.lineTo(MX + DRAW, y); ctx.stroke(); }
 
-    // pisos dos cômodos (cores leves)
+    // pisos dos cômodos (cores leves) — um retângulo por rect (suporta L)
     S.comodos.forEach(c => {
-        const x = px(c.centro[0] - c.largura / 2), y = py(c.centro[1] - c.profundidade / 2);
-        const w = (c.largura / S.largura) * DRAW, h = (c.profundidade / S.profundidade) * DRAW_Y;
         ctx.fillStyle = c.cor; ctx.globalAlpha = 0.55;
-        ctx.fillRect(x, y, w, h);
+        c.rects.forEach(([x1, z1, x2, z2]) => {
+            ctx.fillRect(px(x1), py(z1), ((x2 - x1) / S.largura) * DRAW, ((z2 - z1) / S.profundidade) * DRAW_Y);
+        });
         ctx.globalAlpha = 1;
     });
 
@@ -239,25 +242,32 @@ function desenharPlanta(canvas, S) {
     ctx.font = 'bold 15px Inter, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('N', nx, ny + 40);
 
-    // quadro de áreas (canto inferior esquerdo)
-    const ax0 = 56, ay0 = 806;
-    ctx.fillStyle = '#fff'; ctx.fillRect(ax0, ay0, 300, 150);
-    ctx.strokeStyle = '#1f2a33'; ctx.lineWidth = 2; ctx.strokeRect(ax0, ay0, 300, 150);
+    // quadro de áreas (canto inferior esquerdo) — agregado por nome, sem sobreposição
+    const ax0 = 56, ay0 = 776;
+    ctx.fillStyle = '#fff'; ctx.fillRect(ax0, ay0, 300, 184);
+    ctx.strokeStyle = '#1f2a33'; ctx.lineWidth = 2; ctx.strokeRect(ax0, ay0, 300, 184);
     ctx.textAlign = 'left';
     ctx.fillStyle = '#111a22'; ctx.font = 'bold 14px Inter, sans-serif';
     ctx.fillText('QUADRO DE ÁREAS', ax0 + 12, ay0 + 22);
     ctx.font = '12px Inter, sans-serif'; ctx.fillStyle = '#445566';
     let yy = ay0 + 44;
+    let totalArea = 0;
+    const porNome = new Map();
     S.comodos.forEach(c => {
-        const area = (c.largura * c.profundidade).toFixed(1).replace('.', ',');
-        ctx.fillText(`${c.nome}`, ax0 + 12, yy);
-        ctx.textAlign = 'right';
-        ctx.fillText(`${area} m²`, ax0 + 288, yy);
+        const a = c.rects.reduce((s, [x1, z1, x2, z2]) => s + (x2 - x1) * (z2 - z1), 0);
+        totalArea += a;
+        porNome.set(c.nome, (porNome.get(c.nome) || 0) + a);
+    });
+    porNome.forEach((a, nome) => {
         ctx.textAlign = 'left';
+        ctx.fillText(nome, ax0 + 12, yy);
+        ctx.textAlign = 'right';
+        ctx.fillText(`${a.toFixed(1).replace('.', ',')} m²`, ax0 + 288, yy);
         yy += 18;
     });
+    ctx.textAlign = 'left';
     ctx.fillStyle = '#111a22'; ctx.font = 'bold 13px Inter, sans-serif';
-    ctx.fillText('Área construída: 155,0 m²', ax0 + 12, ay0 + 138);
+    ctx.fillText(`Área total: ${totalArea.toFixed(1).replace('.', ',')} m²`, ax0 + 12, ay0 + 172);
 
     //──────── legenda ────────
     const LW = 300, LH = 112;
