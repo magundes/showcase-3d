@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Maquete 3D Sólida - Casa Térrea 04 (Golden Hour V4)</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #1a0f1f;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #canvas-container {
+            position: relative;
+            width: 1080px;
+            height: 1920px;
+            overflow: hidden;
+            background-color: #1e152a;
+            box-shadow: 0 0 40px rgba(0,0,0,0.8);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .hud {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ff00aa;
+            font-family: monospace;
+            font-size: 16px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            background: rgba(0,0,0,0.8);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,0,170,0.4);
+            z-index: 20;
+        }
+        #labels-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 10;
+        }
+        .room-label {
+            position: absolute;
+            background: rgba(15, 15, 25, 0.9);
+            border: 1px solid rgba(255, 0, 170, 0.7);
+            color: #ffffff;
+            padding: 6px 12px;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 6px;
+            transform: translate(-50%, -50%);
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .btn-voltar {
+            position: fixed;
+            top: 24px;
+            left: 24px;
+            z-index: 30;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 999px;
+            background: linear-gradient(145deg, rgba(24, 31, 42, 0.6), rgba(10, 14, 20, 0.48));
+            backdrop-filter: blur(18px) saturate(135%);
+            -webkit-backdrop-filter: blur(18px) saturate(135%);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.48), 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+            color: #f2efe8;
+            font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+            font-size: 0.78rem;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            text-decoration: none;
+            transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+        }
+        .btn-voltar:hover {
+            background: rgba(216, 180, 138, 0.16);
+            border-color: rgba(216, 180, 138, 0.4);
+            color: #f0d7b4;
+        }
+    </style>
+</head>
+<body>
+    <a class="btn-voltar" href="../index.html" aria-label="Voltar para a Apresentação Arquitetônica da Residência"><span aria-hidden="true">&larr;</span> Voltar</a>
+
+    <div id="canvas-container">
+        <div class="hud" id="hud-text">Fase 1: Lote & Wireframe Neon</div>
+        <div id="labels-container"></div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        const width = 1080;
+        const height = 1920;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1e152a);
+        scene.fog = new THREE.FogExp2(0x1e152a, 0.012);
+
+        const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 300);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.3;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // --- ILUMINAÇÃO GOLDEN HOUR ---
+        const ambientLight = new THREE.AmbientLight(0xffeedd, 0.7);
+        scene.add(ambientLight);
+
+        const hemiLight = new THREE.HemisphereLight(0xfff0e6, 0x556b2f, 0.8);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffbb77, 2.2);
+        dirLight.position.set(35, 45, -25);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 0.5;
+        dirLight.shadow.camera.far = 120;
+        const d = 30;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        scene.add(dirLight);
+
+        // --- MATERIAIS ---
+        const matWire = new THREE.LineBasicMaterial({ color: 0xff00aa, transparent: true, opacity: 0.85 });
+        const matWireCyan = new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.85 });
+
+        const matConcreto = new THREE.MeshStandardMaterial({ color: 0xe8ecf2, roughness: 0.65, metalness: 0.05 });
+        const matSala5m = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4, metalness: 0.1 });
+        const matMadeira = new THREE.MeshStandardMaterial({ color: 0x8c6239, roughness: 0.5 });
+        const matVidro = new THREE.MeshPhysicalMaterial({ color: 0x99ccff, roughness: 0.05, metalness: 0.1, transmission: 0.85, opacity: 0.6, transparent: true });
+        const matPiscinaAgua = new THREE.MeshStandardMaterial({ color: 0x00d2fc, roughness: 0.15, metalness: 0.8, opacity: 0.8, transparent: true });
+        const matPiscinaBorda = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 });
+        const matGrama = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.85 });
+        const matRoof = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5, transparent: true, opacity: 1.0 });
+
+        // --- TERRENO & GRAMA ---
+        const groundGeo = new THREE.PlaneGeometry(80, 80);
+        const groundMesh = new THREE.Mesh(groundGeo, matGrama);
+        groundMesh.rotation.x = -Math.PI / 2;
+        groundMesh.position.set(5, -0.05, 14);
+        groundMesh.receiveShadow = true;
+        scene.add(groundMesh);
+
+        // --- BLOCOS DA CASA & LABELS ---
+        const blocosData = [
+            { x: 0, z: 0, w: 5.0, d: 5.5, h: 3.0, name: "Garagem (27.5 m²)" },
+            { x: 0, z: 5.5, w: 5.0, d: 4.5, h: 5.0, name: "Sala de Estar 5m (22.5 m²)", special: true, glassFacade: true },
+            { x: 0, z: 10.0, w: 3.5, d: 4.0, h: 3.0, name: "Lavanderia & WC (14 m²)" },
+            { x: 0, z: 14.0, w: 5.0, d: 10.0, h: 3.0, name: "Cozinha & Gourmet (29.65 m²)", gourmetWood: true },
+            { x: 0, z: 24.0, w: 4.0, d: 3.0, h: 2.8, name: "Depósito (12 m²)" },
+            { x: 6.0, z: 0, w: 4.5, d: 4.0, h: 3.0, name: "Suíte 01 (18 m²)" },
+            { x: 6.0, z: 4.0, w: 4.5, d: 3.0, h: 3.0, name: "WCCH 01 & 02 (13.5 m²)" },
+            { x: 6.0, z: 7.0, w: 4.5, d: 4.0, h: 3.0, name: "Suíte 02 (18 m²)" },
+            { x: 6.0, z: 11.0, w: 4.5, d: 6.5, h: 3.0, name: "Suíte Master & Closet (29.25 m²)" },
+            { x: 6.0, z: 17.5, w: 4.5, d: 4.0, h: 3.0, name: "Escritório & WCCH 03 (18 m²)" }
+        ];
+
+        const casaGroup = new THREE.Group();
+        const wireGroup = new THREE.Group();
+        const solidGroup = new THREE.Group();
+        const roofGroup = new THREE.Group();
+
+        const labelsContainer = document.getElementById('labels-container');
+        const roomLabels3D = [];
+
+        blocosData.forEach(b => {
+            const boxGeo = new THREE.BoxGeometry(b.w, b.h, b.d);
+            
+            const edges = new THREE.EdgesGeometry(boxGeo);
+            const wire = new THREE.LineSegments(edges, b.special ? matWireCyan : matWire);
+            wire.position.set(b.x + b.w / 2, b.h / 2, b.z + b.d / 2);
+            wireGroup.add(wire);
+
+            let mat = b.special ? matSala5m : matConcreto;
+            if (b.gourmetWood) {
+                mat = [matConcreto, matConcreto, matMadeira, matConcreto, matConcreto, matConcreto];
+            }
+            const mesh = new THREE.Mesh(boxGeo, mat);
+            mesh.position.set(b.x + b.w / 2, b.h / 2, b.z + b.d / 2);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            solidGroup.add(mesh);
+
+            const roofGeo = new THREE.BoxGeometry(b.w, 0.25, b.d);
+            const roofMesh = new THREE.Mesh(roofGeo, matRoof);
+            roofMesh.position.set(b.x + b.w / 2, b.h + 0.125, b.z + b.d / 2);
+            roofMesh.castShadow = true;
+            roofGroup.add(roofMesh);
+
+            if (b.glassFacade) {
+                const glassGeo = new THREE.BoxGeometry(b.w - 0.2, 3.5, 0.1);
+                const glassMesh = new THREE.Mesh(glassGeo, matVidro);
+                glassMesh.position.set(b.x + b.w / 2, 2.0, b.z + b.d);
+                solidGroup.add(glassMesh);
+
+                const frameGeo = new THREE.BoxGeometry(b.w, 3.6, 0.15);
+                const frameEdges = new THREE.EdgesGeometry(frameGeo);
+                const frameMesh = new THREE.LineSegments(frameEdges, new THREE.LineBasicMaterial({ color: 0x1e293b, linewidth: 3 }));
+                frameMesh.position.copy(glassMesh.position);
+                solidGroup.add(frameMesh);
+            }
+
+            const labelEl = document.createElement('div');
+            labelEl.className = 'room-label';
+            labelEl.innerText = b.name;
+            labelsContainer.appendChild(labelEl);
+
+            roomLabels3D.push({
+                element: labelEl,
+                position: new THREE.Vector3(b.x + b.w / 2, b.h * 0.5, b.z + b.d / 2)
+            });
+        });
+
+        const poolLabelEl = document.createElement('div');
+        poolLabelEl.className = 'room-label';
+        poolLabelEl.innerText = "Área Permeável & Piscina em L (77.16 m²)";
+        labelsContainer.appendChild(poolLabelEl);
+        roomLabels3D.push({
+            element: poolLabelEl,
+            position: new THREE.Vector3(8.25, 0.5, 24.5)
+        });
+
+        // --- PISCINA EM "L" ---
+        const poolGroupSolid = new THREE.Group();
+        const poolGroupWire = new THREE.Group();
+
+        const poolWaterGeo1 = new THREE.BoxGeometry(4.3, 0.9, 2.3);
+        const poolWater1 = new THREE.Mesh(poolWaterGeo1, matPiscinaAgua);
+        poolWater1.position.set(6.0 + 2.25, 0.45, 22.5 + 1.25);
+        poolGroupSolid.add(poolWater1);
+
+        const poolCopingGeo1 = new THREE.BoxGeometry(4.7, 0.05, 2.7);
+        const poolCoping1 = new THREE.Mesh(poolCopingGeo1, matPiscinaBorda);
+        poolCoping1.position.set(6.0 + 2.25, 0.92, 22.5 + 1.25);
+        poolGroupSolid.add(poolCoping1);
+
+        const poolWire1 = new THREE.LineSegments(new THREE.EdgesGeometry(poolWaterGeo1), matWireCyan);
+        poolWire1.position.copy(poolWater1.position);
+        poolGroupWire.add(poolWire1);
+
+        const poolWaterGeo2 = new THREE.BoxGeometry(1.8, 0.9, 2.3);
+        const poolWater2 = new THREE.Mesh(poolWaterGeo2, matPiscinaAgua);
+        poolWater2.position.set(8.5 + 1.0, 0.45, 25.0 + 1.25);
+        poolGroupSolid.add(poolWater2);
+
+        const poolCopingGeo2 = new THREE.BoxGeometry(2.2, 0.05, 2.7);
+        const poolCoping2 = new THREE.Mesh(poolCopingGeo2, matPiscinaBorda);
+        poolCoping2.position.set(8.5 + 1.0, 0.92, 25.0 + 1.25);
+        poolGroupSolid.add(poolCoping2);
+
+        const poolWire2 = new THREE.LineSegments(new THREE.EdgesGeometry(poolWaterGeo2), matWireCyan);
+        poolWire2.position.copy(poolWater2.position);
+        poolGroupWire.add(poolWire2);
+
+        casaGroup.add(wireGroup);
+        casaGroup.add(solidGroup);
+        casaGroup.add(roofGroup);
+        casaGroup.add(poolGroupWire);
+        casaGroup.add(poolGroupSolid);
+        scene.add(casaGroup);
+
+        // --- ANIMAÇÃO COM SUPORTE A ?phase=5 ---
+        const clock = new THREE.Clock();
+        const urlParams = new URLSearchParams(window.location.search);
+        const forcePhase5 = urlParams.get('phase') === '5';
+
+        const target = new THREE.Vector3(5, 1.5, 14);
+        const hud = document.getElementById('hud-text');
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const t = forcePhase5 ? 20 : (clock.getElapsedTime() % 23);
+
+            let angle = t * 0.12;
+            let radius = 52;
+            let camY = 38;
+            let showLabels = false;
+
+            if (t < 4) {
+                hud.innerText = "Fase 1: Lote & Wireframe Neon";
+                wireGroup.visible = true;
+                poolGroupWire.visible = true;
+                solidGroup.visible = false;
+                poolGroupSolid.visible = false;
+                roofGroup.visible = false;
+                matRoof.opacity = 1.0;
+                
+                radius = 52;
+                camY = 38 + (t * 0.5);
+            } else if (t < 9) {
+                hud.innerText = "Fase 2: Estrutura & Alvenaria";
+                wireGroup.visible = true;
+                solidGroup.visible = true;
+                poolGroupSolid.visible = true;
+                roofGroup.visible = false;
+                matRoof.opacity = 1.0;
+                
+                const progress = (t - 4) / 5;
+                solidGroup.scale.y = Math.min(1.0, progress * 1.2);
+                
+                radius = 50 - (progress * 4);
+                camY = 40 - (progress * 6);
+            } else if (t < 14) {
+                hud.innerText = "Fase 3: Acabamento & Golden Hour";
+                wireGroup.visible = false;
+                solidGroup.visible = true;
+                poolGroupSolid.visible = true;
+                roofGroup.visible = true;
+                matRoof.opacity = 1.0;
+                solidGroup.scale.y = 1.0;
+                
+                radius = 46;
+                camY = 32;
+            } else if (t < 18) {
+                hud.innerText = "Fase 4: Destaque Arquitetônico (Push-In)";
+                wireGroup.visible = false;
+                solidGroup.visible = true;
+                poolGroupSolid.visible = true;
+                roofGroup.visible = true;
+                matRoof.opacity = 1.0;
+                
+                const pushProgress = (t - 14) / 4;
+                radius = 46 - (pushProgress * 12);
+                camY = 32 - (pushProgress * 8);
+            } else {
+                hud.innerText = "Fase 5: Planta Interna & Cômodos";
+                wireGroup.visible = false;
+                solidGroup.visible = true;
+                poolGroupSolid.visible = true;
+                roofGroup.visible = true;
+                showLabels = true;
+
+                // Fade out real do teto
+                const roofProgress = (t - 18) / 2.0;
+                matRoof.opacity = Math.max(0, 1.0 - roofProgress);
+                if (matRoof.opacity <= 0.01) {
+                    roofGroup.visible = false;
+                }
+
+                // Câmera zenital/oblíqua alta
+                const zenitProgress = (t - 18) / 5;
+                radius = 32 - (zenitProgress * 2);
+                camY = 26 + (zenitProgress * 24);
+            }
+
+            camera.position.x = target.x + Math.cos(angle) * radius;
+            camera.position.z = target.z + Math.sin(angle) * radius;
+            camera.position.y = camY;
+            camera.lookAt(target);
+
+            renderer.render(scene, camera);
+
+            // Projeção 3D -> 2D alinhada estritamente ao container do canvas
+            const rect = renderer.domElement.getBoundingClientRect();
+            const tempV = new THREE.Vector3();
+
+            roomLabels3D.forEach(item => {
+                if (!showLabels || matRoof.opacity > 0.3) {
+                    item.element.style.opacity = '0';
+                    return;
+                }
+                tempV.copy(item.position);
+                tempV.project(camera);
+
+                if (tempV.z > 1.0) {
+                    item.element.style.opacity = '0';
+                    return;
+                }
+
+                const x = (tempV.x * 0.5 + 0.5) * rect.width;
+                const y = (-(tempV.y * 0.5) + 0.5) * rect.height;
+
+                if (x < 20 || x > rect.width - 20 || y < 40 || y > rect.height - 40) {
+                    item.element.style.opacity = '0';
+                    return;
+                }
+
+                item.element.style.left = `${x}px`;
+                item.element.style.top = `${y}px`;
+                item.element.style.opacity = '1';
+            });
+        }
+
+        animate();
+    </script>
+</body>
+</html>

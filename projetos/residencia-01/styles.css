@@ -449,6 +449,19 @@ button:focus-visible {
   opacity: 0.9;
 }
 
+/* Link de navegação para outro projeto, mesmo vidro dos controles */
+.ctrl-link {
+  margin-left: 6px;
+  text-decoration: none;
+  color: var(--accent-bright);
+  border-color: rgba(216, 180, 138, 0.28);
+}
+
+.ctrl-link:hover {
+  background: rgba(216, 180, 138, 0.16);
+  border-color: rgba(216, 180, 138, 0.45);
+}
+
 /* ─────────── Dica do modo 1ª pessoa ─────────── */
 .fps-hint {
   position: absolute;

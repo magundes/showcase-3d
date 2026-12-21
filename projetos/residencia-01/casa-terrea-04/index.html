@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Wireframe Neon - Casa Térrea 04 (9:16)</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000000;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+    </style>
+</head>
+<body>
+    <!-- Importmap para Three.js ES Modules -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { criarCasaWireframe } from './modelo_wireframe.js';
+
+        // Configuração 9:16 (1080 x 1920)
+        const width = 1080;
+        const height = 1920;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x000000);
+
+        // FOV 50 e far 200 com respiro extra (câmera 10% mais afastada)
+        const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 200);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(window.devicePixelRatio > 1 ? 2 : 1);
+        document.body.appendChild(renderer.domElement);
+
+        // Adicionar modelo wireframe
+        const casaGroup = criarCasaWireframe(THREE);
+        scene.add(casaGroup);
+
+        // Iluminação ambiente suave
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        // Centro da casa ajustado (5, 1.5, 13.5)
+        const target = new THREE.Vector3(5, 1.5, 13.5);
+        
+        // Posição inicial aéria 3/4 com ~10% mais afastamento (raio 46)
+        camera.position.set(-31, 40, -20);
+        camera.lookAt(target);
+
+        let angle = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Órbita suave 3/4 ao redor do centro com raio 46
+            angle += 0.0015;
+            const radius = 46;
+            camera.position.x = target.x + Math.cos(angle) * radius;
+            camera.position.z = target.z + Math.sin(angle) * radius;
+            camera.position.y = 40 + Math.sin(angle * 0.4) * 4;
+            
+            camera.lookAt(target);
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+    </script>
+</body>
+</html>
