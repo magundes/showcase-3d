@@ -3,47 +3,61 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="theme-color" content="#0d1117" />
+<meta name="theme-color" content="#0e1113" />
 <title>Casa Térrea 03 — Maquete 3D interativa</title>
 <style>
   :root{
-    --bg:#0f1115; --card:#181c24; --text:#f0f2f5; --muted:#8b949e;
-    --accent:#3fb950; --border:#30363d;
+    --bg:#0e1113; --panel:rgba(18,20,22,.80); --panel-solid:#181c24;
+    --text:#eef1f2; --muted:#9aa3a8; --line:rgba(255,255,255,.10);
+    --accent:#d8a75b; --accent-soft:rgba(216,167,91,.14);
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
   body{background:var(--bg);color:var(--text);overflow:hidden;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
   canvas{display:block;width:100%;height:100%}
-  .glass{background:rgba(24,28,36,.82);border:1px solid var(--border);
-    border-radius:12px;backdrop-filter:blur(12px)}
+  .glass{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.32)}
   #ui{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;
     justify-content:space-between;padding:20px;gap:12px}
   #ui > *{pointer-events:auto}
-  header{padding:16px 20px;max-width:420px}
-  header h1{font-size:1.15rem;letter-spacing:-.2px}
-  header p{color:var(--muted);font-size:.82rem;margin-top:4px;line-height:1.45}
+  header{padding:15px 18px;max-width:430px}
+  header h1{font-size:1.12rem;letter-spacing:-.2px;font-weight:650}
+  header p{color:var(--muted);font-size:.79rem;margin-top:5px;line-height:1.5}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
-  nav{padding:12px;display:flex;gap:8px;flex-wrap:wrap}
-  button{background:transparent;border:1px solid var(--border);color:var(--text);
-    padding:8px 14px;border-radius:8px;font-size:.85rem;cursor:pointer;transition:.18s}
+  nav{padding:11px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button{background:transparent;border:1px solid var(--line);color:var(--text);
+    padding:8px 14px;border-radius:9px;font-size:.84rem;cursor:pointer;transition:.18s;white-space:nowrap}
   button:hover{border-color:var(--accent);color:var(--accent)}
-  button.on{background:var(--accent);border-color:var(--accent);color:#0d1117;font-weight:600}
-  aside{max-width:300px;max-height:52vh;overflow:auto;padding:14px 16px}
-  aside h2{font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);
-    margin-bottom:10px;font-weight:600}
-  table{width:100%;border-collapse:collapse;font-size:.8rem}
-  td{padding:4px 0;border-bottom:1px solid rgba(48,54,61,.6)}
+  button.on{background:var(--accent-soft);border-color:rgba(216,167,91,.55);color:var(--accent);font-weight:600}
+  button.solid{background:rgba(216,167,91,.92);border-color:transparent;color:#1b1509;font-weight:650}
+  button.solid:hover{background:#e6b96f;color:#1b1509}
+  aside{max-width:286px;max-height:56vh;overflow:auto;padding:14px 16px}
+  aside h2{font-size:.7rem;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);
+    margin-bottom:9px;font-weight:650}
+  table{width:100%;border-collapse:collapse;font-size:.79rem}
+  tbody tr{cursor:pointer;transition:background .14s}
+  tbody tr:hover{background:rgba(255,255,255,.055)}
+  tbody tr.on{background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent)}
+  td{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}
   td:last-child{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
-  tr.hi td{color:var(--accent)}
+  tbody tr.on td:first-child{color:var(--accent)}
+  tr.sum td{border-bottom:none;padding-top:7px}
   #loader{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;
-    align-items:center;justify-content:center;gap:14px;z-index:9;transition:opacity .5s}
-  #loader.done{opacity:0;pointer-events:none}
-  .spin{width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--accent);
+    align-items:center;justify-content:center;gap:14px;z-index:9}
+  .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--accent);
     border-radius:50%;animation:r 1s linear infinite}
   @keyframes r{to{transform:rotate(360deg)}}
-  #hint{color:var(--muted);font-size:.75rem}
-  @media(max-width:720px){aside{display:none}}
+  #hint{color:var(--muted);font-size:.74rem}
+  /* lower third do tour */
+  #lt{position:fixed;left:20px;bottom:104px;padding:11px 18px;border-radius:12px;
+    background:var(--panel);border:1px solid var(--line);border-left:2px solid var(--accent);
+    backdrop-filter:blur(14px);opacity:0;transform:translateY(8px);
+    transition:opacity .45s ease,transform .45s ease;pointer-events:none;z-index:5}
+  #lt.show{opacity:1;transform:translateY(0)}
+  #lt .n{font-size:.95rem;font-weight:650;letter-spacing:.1px}
+  #lt .m{font-size:.75rem;color:var(--muted);margin-top:3px}
+  @media(max-width:720px){aside{display:none}#lt{bottom:96px;left:12px;right:12px}}
 </style>
 </head>
 <body>
@@ -56,24 +70,23 @@
       <p>Maquete 3D navegável · lote 23,69 × 32,80 m · casa 11,50 × 16,00 m (184,00 m²) · pé-direito 4,50 m / 2,80 m</p>
     </header>
     <aside class="glass">
-      <h2>Ambientes (m²)</h2>
-      <table id="rooms"></table>
+      <h2>Ambientes (m²) — clique para ir</h2>
+      <table><tbody id="rooms"></tbody></table>
     </aside>
   </div>
 
   <div class="row" style="justify-content:space-between;align-items:flex-end">
     <nav class="glass" id="nav">
       <button data-view="geral" class="on">Visão geral</button>
-      <button data-view="planta">Planta</button>
-      <button data-view="sala">Sala</button>
-      <button data-view="cozinha">Cozinha</button>
-      <button data-view="garagem">Garagem</button>
-      <button data-view="suite2">Suíte 2</button>
-      <button id="roof" class="on">Telhado</button>
+      <button data-view="planta">Planta baixa</button>
+      <button id="tour" class="solid">Iniciar tour</button>
+      <button id="modo">Cobertura</button>
     </nav>
-    <div class="glass" style="padding:10px 14px"><span id="hint">arraste para girar · roda para zoom</span></div>
+    <div class="glass" style="padding:10px 14px"><span id="hint">arraste para girar · roda para zoom · clique num ambiente</span></div>
   </div>
 </div>
+
+<div id="lt"><div class="n"></div><div class="m"></div></div>
 
 <div id="loader"><div class="spin"></div><span>Carregando a maquete…</span></div>
 
@@ -88,110 +101,421 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Sky } from 'three/addons/objects/Sky.js';
 
-const AREAS = [
-  ['Sala', 33.32], ['Garagem', 31.08], ['Suíte Master', 23.78], ['Jantar', 14.03],
-  ['Cozinha', 13.34], ['Dormitório 3', 11.16], ['Suíte 2', 9.30], ['Banho 2', 7.35],
-  ['Closet', 6.82], ['Circulação', 6.48], ['Despensa', 6.45], ['Banho Master', 5.72],
-  ['Banho Social', 5.12], ['A. Serviço', 3.91], ['Jardim de Inverno', 3.74], ['Lavabo', 2.40],
+// coleta de erros para verificação (não altera a cena)
+window.__errs = [];
+addEventListener('error', e => window.__errs.push(String(e.message)));
+addEventListener('unhandledrejection', e => window.__errs.push(String(e.reason)));
+
+/* ------------------------------------------------------------------ ambientes
+   Waypoints fixos no centro livre de cada cômodo (coordenadas do Blender: x, y -> x, -z).
+   Nenhuma trajetória passa por alvenaria: a câmera sobe em arco por cima da cobertura. */
+const ROOMS = [
+  { n:'Sala',             a:33.32, pos:[6.60,1.90,-8.00],  tgt:[4.20,1.15,-3.60] },
+  { n:'Cozinha',          a:13.34, pos:[3.90,1.85,-12.55], tgt:[2.30,1.15,-10.10] },
+  { n:'Jantar',           a:14.03, pos:[6.95,1.85,-12.60], tgt:[5.20,1.15,-10.20] },
+  { n:'Garagem',          a:31.08, pos:[12.55,2.40,-8.15], tgt:[9.60,1.05,-4.20] },
+  { n:'Banho 2',          a:7.35,  pos:[9.55,1.80,-11.30], tgt:[8.20,1.20,-9.40] },
+  { n:'Suíte 2',          a:9.30,  pos:[10.35,1.85,-9.00], tgt:[12.80,1.25,-10.40] },
+  { n:'Lavabo',           a:2.40,  pos:[8.70,1.75,-13.00], tgt:[7.80,1.15,-12.00] },
+  { n:'Circulação',       a:6.48,  pos:[9.40,1.85,-12.90], tgt:[12.60,1.25,-12.20] },
+  { n:'Closet',           a:6.82,  pos:[6.20,1.85,-13.80], tgt:[8.10,1.20,-14.90] },
+  { n:'Suíte Master',     a:23.78, pos:[2.10,1.90,-13.80], tgt:[4.60,1.20,-17.60] },
+  { n:'Banho Master',     a:5.72,  pos:[9.20,1.80,-13.70], tgt:[10.90,1.20,-14.90] },
+  { n:'Jardim de Inverno',a:3.74,  pos:[11.60,1.85,-13.60],tgt:[12.60,1.00,-14.90] },
+  { n:'A. Serviço',       a:3.91,  pos:[9.05,1.80,-15.80], tgt:[10.20,1.10,-17.10] },
+  { n:'Banho Social',     a:5.12,  pos:[11.05,1.80,-15.75],tgt:[12.45,1.15,-16.90] },
+  { n:'Dormitório 3',     a:11.16, pos:[6.05,1.90,-18.65], tgt:[7.85,1.15,-16.40] },
+  { n:'Despensa',         a:6.45,  pos:[9.20,1.80,-18.65], tgt:[12.10,1.15,-18.30] },
 ];
-const DESTAQUE = new Set(['Suíte 2', 'Closet', 'A. Serviço', 'Lavabo']);
-document.getElementById('rooms').innerHTML = AREAS.map(([n, a]) =>
-  `<tr class="${DESTAQUE.has(n) ? 'hi' : ''}"><td>${n}</td><td>${a.toFixed(2)}</td></tr>`).join('')
-  + `<tr><td><b>Total</b></td><td><b>184,00</b></td></tr>
-     <tr><td>Piscina</td><td>12,00</td></tr>`;
+// ordem do tour: entrada -> social -> íntima -> serviço
+const TOUR = ['Sala','Cozinha','Jantar','Garagem','Banho 2','Suíte 2','Lavabo','Circulação',
+              'Closet','Suíte Master','Banho Master','Jardim de Inverno','A. Serviço',
+              'Banho Social','Dormitório 3','Despensa'];
+const byName = Object.fromEntries(ROOMS.map(r => [r.n, r]));
 
+const roomsEl = document.getElementById('rooms');
+roomsEl.innerHTML = ROOMS.map(r =>
+  `<tr data-room="${r.n}"><td>${r.n}</td><td>${r.a.toFixed(2)}</td></tr>`).join('')
+  + `<tr class="sum"><td><b>Total</b></td><td><b>184,00</b></td></tr>
+     <tr class="sum"><td>Piscina</td><td>12,00</td></tr>`;
+
+/* ------------------------------------------------------------------ render */
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.74;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0f1115);
-scene.fog = new THREE.Fog(0x0f1115, 60, 150);
+scene.fog = new THREE.Fog(0xc9d6e2, 120, 420);
 
-const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 500);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 900);
 camera.position.set(34, 30, 44);
 
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 1.5;   // permite enquadramento interno sem o orbit empurrar a câmera
+controls.maxDistance = 190;
 controls.target.set(11.8, 1.5, -16.4);
 
-scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x2b2f36, 1.05));
-const sun = new THREE.DirectionalLight(0xffe8c4, 2.1);
+/* ------------------------------------------------------------------ céu + luz */
+const sky = new Sky();
+sky.scale.setScalar(4000);
+scene.add(sky);
+const su = sky.material.uniforms;
+su.turbidity.value = 4.5;
+su.rayleigh.value = 2.1;
+su.mieCoefficient.value = 0.005;
+su.mieDirectionalG.value = 0.82;
+const sunDir = new THREE.Vector3();
+const ELEV = THREE.MathUtils.degToRad(46), AZI = THREE.MathUtils.degToRad(205);
+sunDir.setFromSphericalCoords(1, Math.PI / 2 - ELEV, AZI);
+su.sunPosition.value.copy(sunDir);
+
+// IBL a partir do próprio céu (reflexo suave nos materiais PBR)
+try {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.add(sky.clone());
+  scene.environment = pmrem.fromScene(envScene, 0, 1, 3000).texture;
+  pmrem.dispose();
+} catch (e) { window.__errs.push('IBL: ' + e.message); }
+
+// luz: sol direcional (sombras suaves) + preenchimento frio-controlado
+// ambiente do céu reduzido para não lavar os interiores (ArchViz com contraste)
+scene.environmentIntensity = 0.38;
+scene.add(new THREE.HemisphereLight(0xf6ead4, 0x4e4a3e, 0.38));
+const fill = new THREE.DirectionalLight(0xdfe8ff, 0.42);
+fill.position.set(32, 18, -46);
+scene.add(fill);
+const sun = new THREE.DirectionalLight(0xffedd0, 2.7);
 sun.position.set(-26, 34, 30);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-const d = 30;
-Object.assign(sun.shadow.camera, { left: -d, right: d, top: d, bottom: -d, near: 1, far: 120 });
+sun.shadow.radius = 3;
+sun.shadow.bias = -0.0006;
+const d = 34;
+Object.assign(sun.shadow.camera, { left: -d, right: d, top: d, bottom: -d, near: 1, far: 160 });
 scene.add(sun);
 
-const grid = new THREE.GridHelper(90, 90, 0x24303a, 0x1b2530);
-grid.position.y = -0.02;
-scene.add(grid);
+/* ------------------------------------------------------------------ chão + rua */
+const mat = (c, r = 0.95, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), mat(0x74805e, 1));
+ground.rotation.x = -Math.PI / 2;
+ground.position.set(11.8, -0.04, -16.4);
+ground.receiveShadow = true;
+scene.add(ground);
 
-// ---- carrega a maquete
-let modelo = null, coberturas = [];
+// calçada + guia + rua em frente ao lote (frente = z positivo)
+const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(78, 0.16, 2.6), mat(0xb9b4a8, 0.92));
+sidewalk.position.set(11.8, 0.02, 1.3);
+sidewalk.receiveShadow = true;
+scene.add(sidewalk);
+
+const curb = new THREE.Mesh(new THREE.BoxGeometry(78, 0.22, 0.16), mat(0xd6d2c7, 0.9));
+curb.position.set(11.8, 0.05, 2.6);
+curb.castShadow = true; curb.receiveShadow = true;
+scene.add(curb);
+
+const street = new THREE.Mesh(new THREE.BoxGeometry(78, 0.1, 9), mat(0x4c4e50, 0.98));
+street.position.set(11.8, -0.01, 7.2);
+street.receiveShadow = true;
+scene.add(street);
+
+const dashMat = mat(0xe7e3d6, 0.85);
+for (let x = -24; x <= 48; x += 6) {
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.02, 0.14), dashMat);
+  dash.position.set(x, 0.06, 7.2);
+  scene.add(dash);
+}
+
+/* ------------------------------------------------------------------ modelo */
+let modelo = null;
+const paredes = [], coberturas = [], arvores = [];
+const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1.35);
+let modo = 'cobertura';                       // cobertura | corte | semteto
+const faded = new Map();
+
 new GLTFLoader().load('./casa_terrea_03_hq_v8fix.glb', (gltf) => {
   modelo = gltf.scene;
   modelo.traverse(o => {
-    if (o.isMesh) {
-      o.castShadow = true; o.receiveShadow = true;
-      if (o.material) { o.material.side = THREE.FrontSide; }
-      if (/^(Cobertura|Telhado)/i.test(o.name)) coberturas.push(o);
+    if (!o.isMesh) return;
+    o.castShadow = true; o.receiveShadow = true;
+    if (o.material) {
+      o.material.side = THREE.FrontSide;
+      o.material.envMapIntensity = 0.38;    // menos véu de céu nos interiores
     }
+    if (/^(Cobertura|Telhado)/i.test(o.name)) coberturas.push(o);
+    else if (/^(Div_|Fachada_|Testeira_)/.test(o.name)) {
+      // material próprio por parede: corte e fade seletivos sem afetar o resto
+      o.material = o.material.clone();
+      o.material.clippingPlanes = [];
+      o.material.clipShadows = true;
+      paredes.push(o);
+    } else if (/^Arvore_/i.test(o.name)) arvores.push(o);
   });
   scene.add(modelo);
-  // v8fix2: remocao direta do overlay. Nao depende da transicao CSS: em aba com
-  // throttling o fade podia congelar em ~55% e deixar o loader por cima da cena.
+
+  // árvores: esferas do GLB ocultas, substituídas por copa facetada (só apresentação)
+  arvores.forEach(o => { o.visible = false; });
+  const vistos = new Set();
+  arvores.filter(o => /Copa/i.test(o.name)).forEach(o => {
+    const p = o.getWorldPosition(new THREE.Vector3());
+    const k = `${p.x.toFixed(1)}_${p.z.toFixed(1)}`;
+    if (vistos.has(k)) return;
+    vistos.add(k);
+    scene.add(arvore(p));
+  });
+
+  // deep link: ?room=Suíte%202&modo=corte
+  const q = new URLSearchParams(location.search);
+  const qm = q.get('modo'), qr = q.get('room');
+  if (qm && ['cobertura', 'corte', 'semteto'].includes(qm)) aplicarModo(qm);
+  else aplicarModo(modo);
+  if (qr && byName[qr]) { irParaSala(byName[qr], 0); }
   const ld = document.getElementById('loader');
-  if (ld) ld.remove();
+  if (ld) ld.remove();   // remoção direta do overlay (não depende de transição CSS)
 }, undefined, (e) => {
-  document.getElementById('loader').innerHTML =
-    '<span style="color:#f85149">falha ao carregar o GLB</span>';
-  console.error(e);
+  const ld = document.getElementById('loader');
+  if (ld) ld.innerHTML = '<span style="color:#e06c5a">falha ao carregar o GLB</span>';
+  window.__errs.push('GLB: ' + (e && e.message ? e.message : e));
 });
 
-// ---- cameras (coordenadas do Blender: x, y_no_plano -> three x, -z)
+function arvore(p) {
+  const g = new THREE.Group();
+  const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 1.7, 8), mat(0x6b5442, 0.95));
+  tronco.position.y = 0.85;
+  tronco.castShadow = true;
+  g.add(tronco);
+  const copa = [
+    [0, 2.15, 0, 1.05, 0x4f6b3d], [0.34, 2.62, 0.12, 0.72, 0x5b7a46],
+    [-0.3, 2.72, -0.14, 0.62, 0x486039],
+  ];
+  copa.forEach(([x, y, z, r, c]) => {
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), mat(c, 0.94));
+    m.position.set(x, y, z);
+    m.rotation.set(Math.random(), Math.random(), Math.random());
+    m.castShadow = true; m.receiveShadow = true;
+    g.add(m);
+  });
+  g.position.set(p.x, 0, p.z);
+  return g;
+}
+
+/* ------------------------------------------------------------------ corte / fade */
+function aplicarModo(m) {
+  modo = m;
+  const corte = m === 'corte';
+  coberturas.forEach(o => { o.visible = m === 'cobertura'; });
+  paredes.forEach(o => {
+    o.material.clippingPlanes = corte ? [clipPlane] : [];
+    o.material.needsUpdate = true;
+    if (!corte && m !== 'semteto') {            // volta ao opaco
+      o.material.transparent = false;
+      o.material.opacity = 1;
+      o.material.depthWrite = true;
+    }
+  });
+  if (m !== 'semteto') faded.clear();
+  const btn = document.getElementById('modo');
+  btn.textContent = m === 'cobertura' ? 'Cobertura' : m === 'corte' ? 'Corte / Planta' : 'Sem teto';
+  btn.classList.toggle('on', m !== 'cobertura');
+}
+
+// fade apenas no obstáculo frontal imediato (paredes a menos de 3 m à frente da câmera)
+const _v = new THREE.Vector3(), _dir = new THREE.Vector3(), _c = new THREE.Vector3();
+// ocultação seletiva: só o obstáculo frontal imediato (paredes mais próximas à frente)
+const OCLUI_RAIO = 1.9, OCLUI_FRENTE = 0.25, OCLUI_MAX = 2;
+let frame = 0;
+function atualizarOclusao() {
+  if (modo !== 'semteto' || !paredes.length) return;
+  _dir.subVectors(controls.target, camera.position).normalize();
+  const cand = [];
+  paredes.forEach(o => {
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    _c.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld);
+    _v.subVectors(_c, camera.position);
+    const dist = _v.length();
+    const frente = _v.normalize().dot(_dir);
+    if (dist < OCLUI_RAIO && frente > OCLUI_FRENTE) cand.push([dist, o]);
+  });
+  cand.sort((a, b) => a[0] - b[0]);
+  const alvo = new Set(cand.slice(0, OCLUI_MAX).map(c => c[1]));
+  paredes.forEach(o => {
+    const t = alvo.has(o) ? 0.18 : 1;
+    const at = o.material.opacity;
+    if (Math.abs(at - t) > 0.01) {
+      o.material.transparent = t < 1;
+      o.material.depthWrite = t >= 1;
+      o.material.opacity = at + (t - at) * 0.25;
+    }
+  });
+}
+
+/* ------------------------------------------------------------------ câmera */
 const VIEWS = {
-  geral:    { pos: [34, 30, 44],  target: [11.8, 1.5, -16.4] },
-  planta:   { pos: [11.8, 62, -16.4], target: [11.8, 0, -16.4] },
-  sala:     { pos: [6.5, 2.2, -2.2],  target: [3.2, 1.4, -7.6] },
-  cozinha:  { pos: [6.6, 2.1, -13.6], target: [2.4, 1.3, -10.6] },
-  garagem:  { pos: [10.2, 2.2, 1.2],  target: [10.2, 1.2, -7.4] },
-  suite2:   { pos: [10.6, 2.0, -9.2], target: [12.8, 1.3, -10.6] },  // suite na ala leste, PVC1 na face leste
+  geral:  { pos: [34, 30, 44], target: [11.8, 1.5, -16.4] },
+  planta: { pos: [11.8, 58, -16.4], target: [11.8, 0, -16.4] },
 };
 let anim = null;
-function irPara(nome) {
-  const v = VIEWS[nome]; if (!v) return;
+
+function animateTo(pos, tgt, dur = 1200, arc = 0) {
   const p0 = camera.position.clone(), t0 = controls.target.clone();
-  const p1 = new THREE.Vector3(...v.pos), t1 = new THREE.Vector3(...v.target);
-  const t = performance.now(), dur = 900;
+  const p1 = new THREE.Vector3(...pos), t1 = new THREE.Vector3(...tgt);
+  const ini = performance.now();
   anim = () => {
-    const k = Math.min(1, (performance.now() - t) / dur);
+    const k = Math.min(1, (performance.now() - ini) / dur);
     const e = k < .5 ? 2 * k * k : -1 + (4 - 2 * k) * k;
     camera.position.lerpVectors(p0, p1, e);
+    if (arc) camera.position.y += Math.sin(Math.PI * e) * arc;   // arco acima da cobertura
     controls.target.lerpVectors(t0, t1, e);
     if (k >= 1) anim = null;
   };
-  document.querySelectorAll('#nav [data-view]').forEach(b =>
-    b.classList.toggle('on', b.dataset.view === nome));
 }
 
-document.getElementById('nav').addEventListener('click', (ev) => {
-  const b = ev.target.closest('button'); if (!b) return;
-  if (b.id === 'roof') {
-    const on = !b.classList.contains('on');
-    b.classList.toggle('on', on);
-    coberturas.forEach(o => { o.visible = on; });
+function irParaSala(r, dur = 1300) {
+  if (!r) return;
+  if (dur <= 0) {                       // instantâneo (deep link / QA)
+    camera.position.set(...r.pos);
+    controls.target.set(...r.tgt);
+    controls.update();
+    anim = null;
+  } else {
+    animateTo(r.pos, r.tgt, dur, 4.6);
+  }
+  marcarSala(r.n);
+}
+
+function marcarSala(nome) {
+  roomsEl.querySelectorAll('tr[data-room]').forEach(tr =>
+    tr.classList.toggle('on', tr.dataset.room === nome));
+}
+
+/* ------------------------------------------------------------------ lower third */
+const lt = document.getElementById('lt');
+let ltTimer = 0;
+function showLT(r) {
+  lt.querySelector('.n').textContent = r.n;
+  lt.querySelector('.m').textContent = `${r.a.toFixed(2).replace('.', ',')} m²`;
+  lt.classList.add('show');
+  clearTimeout(ltTimer);
+  ltTimer = setTimeout(() => lt.classList.remove('show'), 3200);
+}
+function hideLT() { clearTimeout(ltTimer); lt.classList.remove('show'); }
+
+/* ------------------------------------------------------------------ tour */
+const btnTour = document.getElementById('tour');
+let tourOn = false, idx = -1, timer = 0;
+const DWELL = 3600, MOVER = 1500;
+
+function tourProximo() {
+  if (!tourOn) return;
+  idx = (idx + 1) % TOUR.length;
+  const r = byName[TOUR[idx]];
+  irParaSala(r, MOVER);
+  showLT(r);
+  timer = setTimeout(tourProximo, DWELL);
+}
+function tourIniciar() {
+  if (tourOn) {                        // pausar
+    tourOn = false;
+    clearTimeout(timer);
+    hideLT();
+    btnTour.textContent = 'Iniciar tour';
+    btnTour.classList.remove('on');
     return;
   }
-  irPara(b.dataset.view);
+  tourOn = true;
+  btnTour.textContent = 'Pausar tour';
+  btnTour.classList.add('on');
+  aplicarModo('corte');                // tour interno legível: laje fora, paredes em corte
+  idx = -1;
+  tourProximo();
+}
+
+/* ------------------------------------------------------------------ UI */
+roomsEl.addEventListener('click', ev => {
+  const tr = ev.target.closest('tr[data-room]'); if (!tr) return;
+  if (tourOn) tourIniciar();           // clique manual encerra o tour
+  irParaSala(byName[tr.dataset.room]);
 });
 
+document.getElementById('nav').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.id === 'tour') { tourIniciar(); return; }
+  if (b.id === 'modo') {
+    aplicarModo(modo === 'cobertura' ? 'corte' : modo === 'corte' ? 'semteto' : 'cobertura');
+    return;
+  }
+  if (b.dataset.view) {
+    if (tourOn) tourIniciar();
+    const v = VIEWS[b.dataset.view];
+    animateTo(v.pos, v.target, 1200, 0);
+    aplicarModo(b.dataset.view === 'planta' ? 'corte' : 'cobertura');
+    marcarSala(null);
+    document.querySelectorAll('#nav [data-view]').forEach(x =>
+      x.classList.toggle('on', x === b));
+  }
+});
+
+addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && tourOn) tourIniciar();
+});
+
+// hook de QA: apenas leitura de estado (não altera a cena)
+window.__viewer = {
+  get camPos() { return camera.position.toArray().map(v => +v.toFixed(2)); },
+  get alvo() { return controls.target.toArray().map(v => +v.toFixed(2)); },
+  get modo() { return modo; },
+  get telhado() { return coberturas.length ? coberturas[0].visible : null; },
+  get paredes() { return paredes.length; },
+  get esmaecidas() { return paredes.filter(o => o.material.opacity < 0.9).length; },
+  get clivadas() { return paredes.filter(o => (o.material.clippingPlanes || []).length > 0).length; },
+  // posição de um objeto por nome (QA)
+  onde(nome) {
+    let r = null;
+    if (modelo) modelo.traverse(o => {
+      if (o.isMesh && o.name === nome) {
+        const b = new THREE.Box3().setFromObject(o);
+        const c = b.getCenter(new THREE.Vector3());
+        r = { nome, centro: c.toArray().map(v => +v.toFixed(2)),
+              min: b.min.toArray().map(v => +v.toFixed(2)), max: b.max.toArray().map(v => +v.toFixed(2)),
+              visivel: o.visible, opacidade: o.material ? +o.material.opacity.toFixed(2) : null };
+      }
+    });
+    return r;
+  },
+  // enquadramento instantâneo (QA)
+  ver(pos, alvo) {
+    camera.position.set(pos[0], pos[1], pos[2]);
+    controls.target.set(alvo[0], alvo[1], alvo[2]);
+    controls.update();
+  },
+  // objetos dentro do frustum atual (QA de enquadramento)
+  noFrustum(termo) {
+    const f = new THREE.Frustum().setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const out = [];
+    if (!modelo) return out;
+    modelo.traverse(o => {
+      if (!o.isMesh) return;
+      if (termo && !o.name.toLowerCase().includes(String(termo).toLowerCase())) return;
+      const bb = new THREE.Box3().setFromObject(o);
+      if (f.intersectsBox(bb)) out.push(o.name);
+    });
+    return out.length ? out : [];
+  },
+};
+
+/* ------------------------------------------------------------------ loop */
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
@@ -204,6 +528,7 @@ resize();
 renderer.setAnimationLoop(() => {
   if (anim) anim();
   controls.update();
+  if ((frame++ % 6) === 0) atualizarOclusao();
   renderer.render(scene, camera);
 });
 </script>
