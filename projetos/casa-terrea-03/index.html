@@ -102,6 +102,12 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 
 // coleta de erros para verificação (não altera a cena)
 window.__errs = [];
@@ -148,14 +154,14 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.62;
+renderer.toneMappingExposure = 0.78;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.localClippingEnabled = true;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xc9d6e2, 120, 420);
+scene.fog = new THREE.Fog(0xc9d6e2, 95, 210);
 
-const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 900);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.35, 240);   // near/far justos = AO preciso
 camera.position.set(34, 30, 44);
 
 const controls = new OrbitControls(camera, canvas);
@@ -171,7 +177,7 @@ controls.addEventListener('start', () => {
 
 /* ------------------------------------------------------------------ céu + luz */
 const sky = new Sky();
-sky.scale.setScalar(4000);
+sky.scale.setScalar(170);   // dentro do far plane
 scene.add(sky);
 const su = sky.material.uniforms;
 su.turbidity.value = 4.5;
@@ -183,28 +189,28 @@ const ELEV = THREE.MathUtils.degToRad(46), AZI = THREE.MathUtils.degToRad(205);
 sunDir.setFromSphericalCoords(1, Math.PI / 2 - ELEV, AZI);
 su.sunPosition.value.copy(sunDir);
 
-// IBL a partir do próprio céu (reflexo suave nos materiais PBR)
+// IBL: ambiente neutro de estúdio (HDRI procedural) via PMREM — luz difusa equilibrada
 try {
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const envScene = new THREE.Scene();
-  envScene.add(sky.clone());
-  scene.environment = pmrem.fromScene(envScene, 0, 1, 3000).texture;
+  pmrem.compileEquirectangularShader();
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
 } catch (e) { window.__errs.push('IBL: ' + e.message); }
 
 // luz: sol direcional (sombras suaves) + preenchimento frio-controlado
 // ambiente do céu reduzido para não lavar os interiores (ArchViz com contraste)
-scene.environmentIntensity = 0.38;
-scene.add(new THREE.HemisphereLight(0xf6ead4, 0x4e4a3e, 0.38));
+scene.environmentIntensity = 1.0;    // ambiente neutro de estúdio (HDRI procedural)
+scene.add(new THREE.HemisphereLight(0xfaf4e8, 0x5b5648, 0.75));
 const fill = new THREE.DirectionalLight(0xdfe8ff, 0.42);
 fill.position.set(32, 18, -46);
 scene.add(fill);
-const sun = new THREE.DirectionalLight(0xffedd0, 2.7);
+const sun = new THREE.DirectionalLight(0xfff0d8, 2.5);
 sun.position.set(-26, 34, 30);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.radius = 3;
-sun.shadow.bias = -0.0006;
+sun.shadow.radius = 4;          // sombra PCFSoft mais difusa
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.02;
 const d = 34;
 Object.assign(sun.shadow.camera, { left: -d, right: d, top: d, bottom: -d, near: 1, far: 160 });
 scene.add(sun);
@@ -240,9 +246,96 @@ for (let x = -24; x <= 48; x += 6) {
   scene.add(dash);
 }
 
+/* ------------------------------------------------------------------ texturas procedurais */
+function canvasTex(draw, size = 256, srgb = true) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  draw(c.getContext('2d'), size);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const TEX = {
+  // reboco: base quente + grão fino + marcas de desempenadeira
+  reboco: canvasTex((g, n) => {
+    g.fillStyle = '#e4ded2'; g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 60; i++) {           // manchas largas de massa
+      const r = n * (0.03 + Math.random() * 0.10);
+      const gr = g.createRadialGradient(Math.random() * n, Math.random() * n, 0,
+        Math.random() * n, Math.random() * n, r);
+      gr.addColorStop(0, `rgba(${Math.random() > 0.5 ? '255,252,244' : '128,118,102'},${0.05 + Math.random() * 0.06})`);
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, n, n);
+    }
+    for (let i = 0; i < 9000; i++) {         // grão fino
+      const a = 0.06 + Math.random() * 0.14;
+      g.fillStyle = Math.random() > 0.5 ? `rgba(255,253,247,${a})` : `rgba(104,96,82,${a})`;
+      g.fillRect(Math.random() * n, Math.random() * n, 1.4, 1.4);
+    }
+    for (let i = 0; i < 40; i++) {           // arcos de desempenadeira
+      g.strokeStyle = 'rgba(120,110,94,0.10)'; g.lineWidth = 1 + Math.random() * 2.5;
+      g.beginPath();
+      const x = Math.random() * n, y = Math.random() * n;
+      g.arc(x, y, 20 + Math.random() * 70, 0, Math.PI * (0.4 + Math.random()));
+      g.stroke();
+    }
+  }, 512),
+
+  // piso: porcelanato em placas com rejunte
+  piso: canvasTex((g, n) => {
+    g.fillStyle = '#d8d2c6'; g.fillRect(0, 0, n, n);
+    const c = n / 4;
+    for (let i = 0; i < 1600; i++) {
+      g.fillStyle = `rgba(${Math.random() > 0.5 ? '255,253,248' : '150,142,128'},${0.03 + Math.random() * 0.05})`;
+      g.fillRect(Math.random() * n, Math.random() * n, 2, 2);
+    }
+    g.strokeStyle = 'rgba(112,105,92,0.55)'; g.lineWidth = 2;
+    for (let i = 0; i <= 4; i++) {
+      g.beginPath(); g.moveTo(i * c, 0); g.lineTo(i * c, n); g.stroke();
+      g.beginPath(); g.moveTo(0, i * c); g.lineTo(n, i * c); g.stroke();
+    }
+  }, 256),
+
+  // madeira escura das esquadrias e portas
+  madeira: canvasTex((g, n) => {
+    g.fillStyle = '#4a3527'; g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 140; i++) {
+      const x = Math.random() * n;
+      g.strokeStyle = `rgba(${Math.random() > 0.5 ? '92,66,45' : '48,33,22'},${0.10 + Math.random() * 0.28})`;
+      g.lineWidth = 0.6 + Math.random() * 1.8;
+      g.beginPath(); g.moveTo(x, 0);
+      g.bezierCurveTo(x + 6, n * 0.33, x - 6, n * 0.66, x + 2, n);
+      g.stroke();
+    }
+  }, 256),
+
+  // ruído para roughnessMap (sem sRGB)
+  ruido: canvasTex((g, n) => {
+    const img = g.createImageData(n, n);
+    for (let i = 0; i < n * n; i++) {
+      const v = 190 + Math.random() * 55;
+      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
+      img.data[i * 4 + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  }, 128, false),
+};
+
+function repetir(tex, metros, escala = 1.6) {
+  const t = tex.clone();
+  t.needsUpdate = true;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  const r = Math.max(1, metros / escala);
+  t.repeat.set(r, r);
+  return t;
+}
+
 /* ------------------------------------------------------------------ modelo */
 let modelo = null;
-const paredes = [], coberturas = [], arvores = [], carros = [];
+const paredes = [], coberturas = [], arvores = [], carros = [], vidros = [];
 const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1.35);
 let modo = 'cobertura';                       // cobertura | corte | semteto
 const faded = new Map();
@@ -262,17 +355,57 @@ new GLTFLoader().load('./casa_terrea_03_hq_v8fix.glb', (gltf) => {
       carros.push(o);
     }
     else if (/^(Div_|Fachada_|Testeira_)/.test(o.name)) {
-      // material próprio por parede: corte e fade seletivos sem afetar o resto
-      o.material = o.material.clone();
-      o.material.clippingPlanes = [];
-      o.material.clipShadows = true;
-      // tom levemente mais quente e cinza-escuro nas paredes para destacar do piso
-      if (o.material.color) {
-        o.material.color.setHex(0xdce2e8);
-        o.material.roughness = 0.82;
-      }
+      // reboco: material próprio por parede (corte/fade sem afetar o resto)
+      const b3 = new THREE.Box3().setFromObject(o);
+      const sz = b3.getSize(new THREE.Vector3());
+      const m = o.material.clone();
+      m.map = repetir(TEX.reboco, Math.max(sz.x, sz.y, sz.z), 0.9);
+      m.bumpMap = m.map;              // grão de reboco em relevo
+      m.bumpScale = 0.02;
+      m.roughnessMap = TEX.ruido;
+      m.color.setHex(0xe0d9cb);       // off-white quente, não branco estourado
+      m.roughness = 0.9;
+      m.metalness = 0.0;
+      m.clippingPlanes = [];
+      m.clipShadows = true;
+      o.material = m;
       paredes.push(o);
-    } else if (/^Arvore_/i.test(o.name)) arvores.push(o);
+    }
+    else if (/^Piso_/i.test(o.name)) {
+      // porcelanato com rejunte, escala real de placa
+      const b3 = new THREE.Box3().setFromObject(o);
+      const sz = b3.getSize(new THREE.Vector3());
+      const m = o.material.clone();
+      m.map = repetir(TEX.piso, Math.max(sz.x, sz.y), 1.2);
+      m.roughnessMap = TEX.ruido;
+      m.roughness = 0.72;
+      m.metalness = 0.0;
+      m.envMapIntensity = 0.5;
+      o.material = m;
+    }
+    else if (/(_Caixilho$|^Porta_|^Portao_)/.test(o.name)) {
+      // madeira escura nas esquadrias / portas / portão
+      const b3 = new THREE.Box3().setFromObject(o);
+      const sz = b3.getSize(new THREE.Vector3());
+      const m = o.material.clone();
+      m.map = repetir(TEX.madeira, Math.max(sz.x, sz.y, sz.z), 0.9);
+      m.color.setHex(0x8a6a4d);
+      m.roughness = 0.55;
+      m.metalness = 0.05;
+      o.material = m;
+    }
+    else if (/Vidro|ParaBrisa/i.test(o.name)) {
+      // vidro controlado: nunca acumula sobreposição translúcida confusa
+      const m = o.material.clone();
+      m.transparent = true;
+      m.opacity = 0.22;
+      m.depthWrite = false;
+      m.roughness = 0.08;
+      m.metalness = 0.0;
+      o.material = m;
+      vidros.push(o);
+    }
+    else if (/^Arvore_/i.test(o.name)) arvores.push(o);
   });
   scene.add(modelo);
 
@@ -328,6 +461,7 @@ function aplicarModo(m) {
   const corte = m === 'corte';
   coberturas.forEach(o => { o.visible = m === 'cobertura'; });
   carros.forEach(o => { o.visible = m === 'cobertura'; });
+  vidros.forEach(o => { o.visible = m !== 'corte'; });   // corte limpo: sem panos de vidro sobrepostos
   paredes.forEach(o => {
     o.material.clippingPlanes = corte ? [clipPlane] : [];
     o.material.needsUpdate = true;
@@ -380,21 +514,24 @@ const VIEWS = {
 };
 let anim = null;
 
-function animateTo(pos, tgt, dur = 1200, arc = 0) {
+const smoother = k => k * k * k * (k * (k * 6 - 15) + 10);   // easing nas duas extremidades
+
+function animateTo(pos, tgt, dur = 1000, arc = 0) {
   const p0 = camera.position.clone(), t0 = controls.target.clone();
   const p1 = new THREE.Vector3(...pos), t1 = new THREE.Vector3(...tgt);
+  const dist = p0.distanceTo(p1);
   const ini = performance.now();
   anim = () => {
     const k = Math.min(1, (performance.now() - ini) / dur);
-    const e = k < .5 ? 2 * k * k : -1 + (4 - 2 * k) * k;
+    const e = smoother(k);
     camera.position.lerpVectors(p0, p1, e);
-    if (arc) camera.position.y += Math.sin(Math.PI * e) * arc;   // arco acima da cobertura
+    if (arc) camera.position.y += Math.sin(Math.PI * e) * (arc + dist * 0.06);   // arco acima da cobertura
     controls.target.lerpVectors(t0, t1, e);
     if (k >= 1) anim = null;
   };
 }
 
-function irParaSala(r, dur = 1300) {
+function irParaSala(r, dur = 1000) {
   if (!r) return;
   if (dur <= 0) {                       // instantâneo (deep link / QA)
     camera.position.set(...r.pos);
@@ -402,7 +539,7 @@ function irParaSala(r, dur = 1300) {
     controls.update();
     anim = null;
   } else {
-    animateTo(r.pos, r.tgt, dur, 4.6);
+    animateTo(r.pos, r.tgt, dur, 3.4);
   }
   marcarSala(r.n);
 }
@@ -427,7 +564,7 @@ function hideLT() { clearTimeout(ltTimer); lt.classList.remove('show'); }
 /* ------------------------------------------------------------------ tour */
 const btnTour = document.getElementById('tour');
 let tourOn = false, idx = -1, timer = 0;
-const DWELL = 3600, MOVER = 1500;
+const DWELL = 3600, MOVER = 1000;   // 3,6 s por cômodo, transição de 1 s
 
 function tourProximo() {
   if (!tourOn) return;
@@ -471,7 +608,7 @@ document.getElementById('nav').addEventListener('click', ev => {
   if (b.dataset.view) {
     if (tourOn) tourIniciar();
     const v = VIEWS[b.dataset.view];
-    animateTo(v.pos, v.target, 1200, 0);
+    animateTo(v.pos, v.target, 1000, 0);
     aplicarModo(b.dataset.view === 'planta' ? 'corte' : 'cobertura');
     marcarSala(null);
     document.querySelectorAll('#nav [data-view]').forEach(x =>
@@ -493,6 +630,13 @@ window.__viewer = {
   get esmaecidas() { return paredes.filter(o => o.material.opacity < 0.9).length; },
   get clivadas() { return paredes.filter(o => (o.material.clippingPlanes || []).length > 0).length; },
   get carros() { return carros.length; },
+  get mapas() { return paredes.filter(o => o.material.map).length; },
+  get vidros() { return vidros.length; },
+  get vidrosVisiveis() { return vidros.filter(o => o.visible).length; },
+  get composer() { return !!composer; },
+  get ao() { return aoTipo; },
+  aoLigado(v) { if (composer && composer.passes[1]) composer.passes[1].enabled = v; },
+  get pisoMapas() { return modelo ? modelo.children.length && (() => { let n = 0; modelo.traverse(o => { if (o.isMesh && /^Piso_/.test(o.name) && o.material.map) n++; }); return n; })() : 0; },
   get carrosVisiveis() { return carros.filter(o => o.visible).length; },
   get exposicao() { return renderer.toneMappingExposure; },
   // posição de um objeto por nome (QA)
@@ -532,11 +676,41 @@ window.__viewer = {
 };
 
 /* ------------------------------------------------------------------ loop */
+// AO nos encontros (SSAO) preservando tone mapping via OutputPass
+let composer = null, aoTipo = 'nenhum';
+try {
+  const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { samples: 4 });
+  composer = new EffectComposer(renderer, rt);
+  composer.addPass(new RenderPass(scene, camera));
+  // GTAO dá contato bem mais legível que SSAO nesta escala; SSAO é o plano B
+  try {
+    const gtao = new GTAOPass(scene, camera, 1, 1);
+    gtao.output = GTAOPass.OUTPUT.Default;
+    gtao.blendIntensity = 1.0;
+    gtao.updateGtaoMaterial({ radius: 1.1, distanceExponent: 1.6, thickness: 1.6,
+                              scale: 2.4, samples: 16, distanceFallOff: 1.0 });
+    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5,
+                            radiusExponent: 1, rings: 2, samples: 16 });
+    composer.addPass(gtao);
+    aoTipo = 'gtao';
+  } catch (e1) {
+    const ssao = new SSAOPass(scene, camera, 1, 1);
+    ssao.kernelRadius = 16;
+    ssao.minDistance = 0.001;
+    ssao.maxDistance = 0.06;
+    composer.addPass(ssao);
+    aoTipo = 'ssao';
+    window.__errs.push('GTAO falhou, usando SSAO: ' + e1.message);
+  }
+  composer.addPass(new OutputPass());
+} catch (e) { window.__errs.push('AO/composer: ' + e.message); composer = null; aoTipo = 'nenhum'; }
+
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  if (composer) composer.setSize(w, h);
 }
 addEventListener('resize', resize);
 resize();
@@ -545,7 +719,7 @@ renderer.setAnimationLoop(() => {
   if (anim) anim();
   controls.update();
   if ((frame++ % 6) === 0) atualizarOclusao();
-  renderer.render(scene, camera);
+  if (composer) composer.render(); else renderer.render(scene, camera);
 });
 </script>
 </body>
