@@ -257,7 +257,7 @@ new GLTFLoader().load('./casa_terrea_03_hq_v8fix.glb', (gltf) => {
       o.material.envMapIntensity = 0.38;    // menos véu de céu nos interiores
     }
     if (/^(Cobertura|Telhado)/i.test(o.name)) coberturas.push(o);
-    else if (/^(Car_|Pneu_)/i.test(o.name)) {
+    else if (/^Carro_\d/i.test(o.name)) {          // Carro_1_*, Carro_2_*
       o.material = o.material.clone();
       carros.push(o);
     }
@@ -492,6 +492,9 @@ window.__viewer = {
   get paredes() { return paredes.length; },
   get esmaecidas() { return paredes.filter(o => o.material.opacity < 0.9).length; },
   get clivadas() { return paredes.filter(o => (o.material.clippingPlanes || []).length > 0).length; },
+  get carros() { return carros.length; },
+  get carrosVisiveis() { return carros.filter(o => o.visible).length; },
+  get exposicao() { return renderer.toneMappingExposure; },
   // posição de um objeto por nome (QA)
   onde(nome) {
     let r = null;
