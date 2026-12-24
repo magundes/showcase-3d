@@ -115,7 +115,7 @@ const ROOMS = [
   { n:'Sala',             a:33.32, pos:[6.60,1.90,-8.00],  tgt:[4.20,1.15,-3.60] },
   { n:'Cozinha',          a:13.34, pos:[3.90,1.85,-12.55], tgt:[2.30,1.15,-10.10] },
   { n:'Jantar',           a:14.03, pos:[6.95,1.85,-12.60], tgt:[5.20,1.15,-10.20] },
-  { n:'Garagem',          a:31.08, pos:[12.55,2.40,-8.15], tgt:[9.60,1.05,-4.20] },
+  { n:'Garagem',          a:31.08, pos:[11.80,3.60,-5.20], tgt:[10.20,0.80,-5.80] },  // afastada e alta sobre a garagem
   { n:'Banho 2',          a:7.35,  pos:[9.55,1.80,-11.30], tgt:[8.20,1.20,-9.40] },
   { n:'Suíte 2',          a:9.30,  pos:[10.35,1.85,-9.00], tgt:[12.80,1.25,-10.40] },
   { n:'Lavabo',           a:2.40,  pos:[8.70,1.75,-13.00], tgt:[7.80,1.15,-12.00] },
@@ -148,7 +148,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.74;
+renderer.toneMappingExposure = 0.62;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.localClippingEnabled = true;
 
@@ -162,9 +162,12 @@ const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI * 0.495;
-controls.minDistance = 1.5;   // permite enquadramento interno sem o orbit empurrar a câmera
+controls.minDistance = 1.5;
 controls.maxDistance = 190;
 controls.target.set(11.8, 1.5, -16.4);
+controls.addEventListener('start', () => {
+  if (tourOn) tourIniciar();  // pausa imediata ao interagir (arrastar/zoom)
+});
 
 /* ------------------------------------------------------------------ céu + luz */
 const sky = new Sky();
@@ -239,7 +242,7 @@ for (let x = -24; x <= 48; x += 6) {
 
 /* ------------------------------------------------------------------ modelo */
 let modelo = null;
-const paredes = [], coberturas = [], arvores = [];
+const paredes = [], coberturas = [], arvores = [], carros = [];
 const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1.35);
 let modo = 'cobertura';                       // cobertura | corte | semteto
 const faded = new Map();
@@ -254,11 +257,20 @@ new GLTFLoader().load('./casa_terrea_03_hq_v8fix.glb', (gltf) => {
       o.material.envMapIntensity = 0.38;    // menos véu de céu nos interiores
     }
     if (/^(Cobertura|Telhado)/i.test(o.name)) coberturas.push(o);
+    else if (/^(Car_|Pneu_)/i.test(o.name)) {
+      o.material = o.material.clone();
+      carros.push(o);
+    }
     else if (/^(Div_|Fachada_|Testeira_)/.test(o.name)) {
       // material próprio por parede: corte e fade seletivos sem afetar o resto
       o.material = o.material.clone();
       o.material.clippingPlanes = [];
       o.material.clipShadows = true;
+      // tom levemente mais quente e cinza-escuro nas paredes para destacar do piso
+      if (o.material.color) {
+        o.material.color.setHex(0xdce2e8);
+        o.material.roughness = 0.82;
+      }
       paredes.push(o);
     } else if (/^Arvore_/i.test(o.name)) arvores.push(o);
   });
@@ -315,6 +327,7 @@ function aplicarModo(m) {
   modo = m;
   const corte = m === 'corte';
   coberturas.forEach(o => { o.visible = m === 'cobertura'; });
+  carros.forEach(o => { o.visible = m === 'cobertura'; });
   paredes.forEach(o => {
     o.material.clippingPlanes = corte ? [clipPlane] : [];
     o.material.needsUpdate = true;
