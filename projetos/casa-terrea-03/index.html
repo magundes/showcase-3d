@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0d1117" />
+<title>Casa Térrea 03 — Maquete 3D interativa</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#181c24; --text:#f0f2f5; --muted:#8b949e;
+    --accent:#3fb950; --border:#30363d;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--text);overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  canvas{display:block;width:100%;height:100%}
+  .glass{background:rgba(24,28,36,.82);border:1px solid var(--border);
+    border-radius:12px;backdrop-filter:blur(12px)}
+  #ui{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;
+    justify-content:space-between;padding:20px;gap:12px}
+  #ui > *{pointer-events:auto}
+  header{padding:16px 20px;max-width:420px}
+  header h1{font-size:1.15rem;letter-spacing:-.2px}
+  header p{color:var(--muted);font-size:.82rem;margin-top:4px;line-height:1.45}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  nav{padding:12px;display:flex;gap:8px;flex-wrap:wrap}
+  button{background:transparent;border:1px solid var(--border);color:var(--text);
+    padding:8px 14px;border-radius:8px;font-size:.85rem;cursor:pointer;transition:.18s}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.on{background:var(--accent);border-color:var(--accent);color:#0d1117;font-weight:600}
+  aside{max-width:300px;max-height:52vh;overflow:auto;padding:14px 16px}
+  aside h2{font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);
+    margin-bottom:10px;font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:.8rem}
+  td{padding:4px 0;border-bottom:1px solid rgba(48,54,61,.6)}
+  td:last-child{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+  tr.hi td{color:var(--accent)}
+  #loader{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:14px;z-index:9;transition:opacity .5s}
+  #loader.done{opacity:0;pointer-events:none}
+  .spin{width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--accent);
+    border-radius:50%;animation:r 1s linear infinite}
+  @keyframes r{to{transform:rotate(360deg)}}
+  #hint{color:var(--muted);font-size:.75rem}
+  @media(max-width:720px){aside{display:none}}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="ui">
+  <div class="row" style="justify-content:space-between;align-items:flex-start">
+    <header class="glass">
+      <h1>Casa Térrea 03</h1>
+      <p>Maquete 3D navegável · lote 23,69 × 32,80 m · casa 11,50 × 16,00 m (184,00 m²) · pé-direito 4,50 m / 2,80 m</p>
+    </header>
+    <aside class="glass">
+      <h2>Ambientes (m²)</h2>
+      <table id="rooms"></table>
+    </aside>
+  </div>
+
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <nav class="glass" id="nav">
+      <button data-view="geral" class="on">Visão geral</button>
+      <button data-view="planta">Planta</button>
+      <button data-view="sala">Sala</button>
+      <button data-view="cozinha">Cozinha</button>
+      <button data-view="garagem">Garagem</button>
+      <button data-view="suite2">Suíte 2</button>
+      <button id="roof" class="on">Telhado</button>
+    </nav>
+    <div class="glass" style="padding:10px 14px"><span id="hint">arraste para girar · roda para zoom</span></div>
+  </div>
+</div>
+
+<div id="loader"><div class="spin"></div><span>Carregando a maquete…</span></div>
+
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const AREAS = [
+  ['Sala', 33.32], ['Garagem', 31.08], ['Suíte Master', 23.78], ['Jantar', 14.03],
+  ['Cozinha', 13.34], ['Dormitório 3', 11.16], ['Suíte 2', 9.30], ['Banho 2', 7.35],
+  ['Closet', 6.82], ['Circulação', 6.48], ['Despensa', 6.45], ['Banho Master', 5.72],
+  ['Banho Social', 5.12], ['A. Serviço', 3.91], ['Jardim de Inverno', 3.74], ['Lavabo', 2.40],
+];
+const DESTAQUE = new Set(['Suíte 2', 'Closet', 'A. Serviço', 'Lavabo']);
+document.getElementById('rooms').innerHTML = AREAS.map(([n, a]) =>
+  `<tr class="${DESTAQUE.has(n) ? 'hi' : ''}"><td>${n}</td><td>${a.toFixed(2)}</td></tr>`).join('')
+  + `<tr><td><b>Total</b></td><td><b>184,00</b></td></tr>
+     <tr><td>Piscina</td><td>12,00</td></tr>`;
+
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0f1115);
+scene.fog = new THREE.Fog(0x0f1115, 60, 150);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 500);
+camera.position.set(34, 30, 44);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.target.set(11.8, 1.5, -16.4);
+
+scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x2b2f36, 1.05));
+const sun = new THREE.DirectionalLight(0xffe8c4, 2.1);
+sun.position.set(-26, 34, 30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+const d = 30;
+Object.assign(sun.shadow.camera, { left: -d, right: d, top: d, bottom: -d, near: 1, far: 120 });
+scene.add(sun);
+
+const grid = new THREE.GridHelper(90, 90, 0x24303a, 0x1b2530);
+grid.position.y = -0.02;
+scene.add(grid);
+
+// ---- carrega a maquete
+let modelo = null, coberturas = [];
+new GLTFLoader().load('./casa_terrea_03_hq_v8fix.glb', (gltf) => {
+  modelo = gltf.scene;
+  modelo.traverse(o => {
+    if (o.isMesh) {
+      o.castShadow = true; o.receiveShadow = true;
+      if (o.material) { o.material.side = THREE.FrontSide; }
+      if (/^(Cobertura|Telhado)/i.test(o.name)) coberturas.push(o);
+    }
+  });
+  scene.add(modelo);
+  document.getElementById('loader').classList.add('done');
+}, undefined, (e) => {
+  document.getElementById('loader').innerHTML =
+    '<span style="color:#f85149">falha ao carregar o GLB</span>';
+  console.error(e);
+});
+
+// ---- cameras (coordenadas do Blender: x, y_no_plano -> three x, -z)
+const VIEWS = {
+  geral:    { pos: [34, 30, 44],  target: [11.8, 1.5, -16.4] },
+  planta:   { pos: [11.8, 62, -16.4], target: [11.8, 0, -16.4] },
+  sala:     { pos: [6.5, 2.2, -2.2],  target: [3.2, 1.4, -7.6] },
+  cozinha:  { pos: [6.6, 2.1, -13.6], target: [2.4, 1.3, -10.6] },
+  garagem:  { pos: [10.2, 2.2, 1.2],  target: [10.2, 1.2, -7.4] },
+  suite2:   { pos: [11.6, 2.1, -12.4],target: [8.4, 1.2, -9.6] },
+};
+let anim = null;
+function irPara(nome) {
+  const v = VIEWS[nome]; if (!v) return;
+  const p0 = camera.position.clone(), t0 = controls.target.clone();
+  const p1 = new THREE.Vector3(...v.pos), t1 = new THREE.Vector3(...v.target);
+  const t = performance.now(), dur = 900;
+  anim = () => {
+    const k = Math.min(1, (performance.now() - t) / dur);
+    const e = k < .5 ? 2 * k * k : -1 + (4 - 2 * k) * k;
+    camera.position.lerpVectors(p0, p1, e);
+    controls.target.lerpVectors(t0, t1, e);
+    if (k >= 1) anim = null;
+  };
+  document.querySelectorAll('#nav [data-view]').forEach(b =>
+    b.classList.toggle('on', b.dataset.view === nome));
+}
+
+document.getElementById('nav').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.id === 'roof') {
+    const on = !b.classList.contains('on');
+    b.classList.toggle('on', on);
+    coberturas.forEach(o => { o.visible = on; });
+    return;
+  }
+  irPara(b.dataset.view);
+});
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+renderer.setAnimationLoop(() => {
+  if (anim) anim();
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
