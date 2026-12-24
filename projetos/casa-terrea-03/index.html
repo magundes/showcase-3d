@@ -145,7 +145,10 @@ new GLTFLoader().load('./casa_terrea_03_hq_v8fix.glb', (gltf) => {
     }
   });
   scene.add(modelo);
-  document.getElementById('loader').classList.add('done');
+  // v8fix2: remocao direta do overlay. Nao depende da transicao CSS: em aba com
+  // throttling o fade podia congelar em ~55% e deixar o loader por cima da cena.
+  const ld = document.getElementById('loader');
+  if (ld) ld.remove();
 }, undefined, (e) => {
   document.getElementById('loader').innerHTML =
     '<span style="color:#f85149">falha ao carregar o GLB</span>';
@@ -159,7 +162,7 @@ const VIEWS = {
   sala:     { pos: [6.5, 2.2, -2.2],  target: [3.2, 1.4, -7.6] },
   cozinha:  { pos: [6.6, 2.1, -13.6], target: [2.4, 1.3, -10.6] },
   garagem:  { pos: [10.2, 2.2, 1.2],  target: [10.2, 1.2, -7.4] },
-  suite2:   { pos: [11.6, 2.1, -12.4],target: [8.4, 1.2, -9.6] },
+  suite2:   { pos: [10.6, 2.0, -9.2], target: [12.8, 1.3, -10.6] },  // suite na ala leste, PVC1 na face leste
 };
 let anim = null;
 function irPara(nome) {
